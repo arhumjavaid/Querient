@@ -19,6 +19,10 @@ export default function Signup() {
       Toast.show({ type: "error", text1: "Error", text2: "Please fill in all fields." });
       return;
     }
+    if (password.length < 8) {
+      Toast.show({ type: "error", text1: "Password too short", text2: "Use at least 8 characters." });
+      return;
+    }
     if (password !== confirmPassword) {
       Toast.show({ type: "error", text1: "Error", text2: "Passwords do not match." });
       return;
@@ -48,8 +52,11 @@ export default function Signup() {
 
   return (
     <AuthLayout
+      receipt="setup"
+      step={1}
+      badge="Step 1 of 3"
       title="Create your account"
-      subtitle="Put an AI shopping assistant on your Shopify store."
+      subtitle="Five minutes now. Answers all night after."
       footer={
         <TouchableOpacity onPress={() => router.replace("/auth/login")} accessibilityRole="link">
           <Text style={authStyles.footerText}>
@@ -72,7 +79,7 @@ export default function Signup() {
       <AuthField
         ref={passwordRef}
         label="Password"
-        placeholder="Create a password"
+        placeholder="At least 8 characters"
         value={password}
         onChangeText={setPassword}
         secureTextEntry
@@ -83,7 +90,7 @@ export default function Signup() {
       <AuthField
         ref={confirmPasswordRef}
         label="Confirm password"
-        placeholder="Repeat your password"
+        placeholder="Type it again"
         value={confirmPassword}
         onChangeText={setConfirmPassword}
         secureTextEntry

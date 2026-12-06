@@ -3,11 +3,10 @@ import { useEffect } from "react";
 import { Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
-import { themeCss } from "../lib/theme";
+import { fonts, themeCss } from "../lib/theme";
 
-const FONT = "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-// React Native Web gives every Text/TextInput a base class with the system font: swap it for the brand font.
-const FONT_CSS = `html body [class*="css-text-"]:not([class*="r-fontFamily-"]),html body [class*="css-textinput-"]:not([class*="r-fontFamily-"]){font-family:${FONT}}`;
+// React Native Web gives every Text/TextInput a base class with the system font: swap it for Inter.
+const FONT_CSS = `html body [class*="css-text-"]:not([class*="r-fontFamily-"]),html body [class*="css-textinput-"]:not([class*="r-fontFamily-"]){font-family:${fonts.body}}`;
 
 export default function RootLayout() {
   // On web every color in lib/theme.js is a CSS variable: define them once.
@@ -19,7 +18,7 @@ export default function RootLayout() {
     document.head.appendChild(style);
     const font = document.createElement("link");
     font.rel = "stylesheet";
-    font.href = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap";
+    font.href = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap";
     document.head.appendChild(font);
   }, []);
 

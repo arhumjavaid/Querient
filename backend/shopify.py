@@ -8,12 +8,13 @@ import json
 import os
 import re
 import time
+from html.parser import HTMLParser
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
 
 import httpx
 
-SCOPES = "read_orders,read_products,read_inventory"
+SCOPES = "read_orders,read_products,read_inventory,read_legal_policies"
 EMBED_HANDLE = "chat-embed"  # shopify/extensions/chat-embed/blocks/chat-embed.liquid
 METAFIELD_NAMESPACE, METAFIELD_KEY = "shopify_chat", "company_id"
 STATE_MINUTES = 10
@@ -387,3 +388,62 @@ def format_products(nodes: list, shop: str | None = None) -> str:
         parts = [f"{v.get('title')}: {v.get('price')}, {_stock(v, bool(p.get('tracksInventory')))}" for v in variants]
         out.append(line + ("\n  " + "\n  ".join(parts) if parts else ""))
     return "\n".join(out)
+
+
+# ---------------------------------------------------------------------------
+# Store policies (read live: small, rarely changed, so no stored copy)
+# ---------------------------------------------------------------------------
+
+# Shop.shopPolicies is a plain list (Admin API 2026-10); body is HTML. Needs read_legal_policies.
+POLICIES_QUERY = "{ shop { shopPolicies { type title body url updatedAt } } }"
+POLICY_TOPICS = {
+    "refund": {"REFUND_POLICY"},
+    "shipping": {"SHIPPING_POLICY"},
+    "privacy": {"PRIVACY_POLICY"},
+    "terms": {"TERMS_OF_SERVICE", "TERMS_OF_SALE", "SUBSCRIPTION_POLICY", "LEGAL_NOTICE"},
+    "contact": {"CONTACT_INFORMATION"},
+}
+POLICY_CHARS = 6000
+
+
+class _Text(HTMLParser):
+    BLOCKS = {"p", "div", "br", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "table"}
+
+    def __init__(self):
+        super().__init__()
+        self.out, self.skip = [], 0
+
+    def handle_starttag(self, tag, attrs):
+        self.skip += tag in ("script", "style")
+        if tag in self.BLOCKS:
+            self.out.append("\n")
+
+    def handle_endtag(self, tag):
+        self.skip -= tag in ("script", "style") and self.skip > 0
+        if tag in self.BLOCKS:
+            self.out.append("\n")
+
+    def handle_data(self, data):
+        if not self.skip:
+            self.out.append(data)
+
+
+def html_text(html: str) -> str:
+    p = _Text()
+    p.feed(str(html or ""))
+    p.close()
+    lines = (re.sub(r"\s+", " ", line).strip() for line in "".join(p.out).splitlines())
+    return "\n".join(line for line in lines if line)
+
+
+def format_policies(nodes: list, wanted: str = "all") -> str:
+    """The store's policies as plain text for the AI, each cut to POLICY_CHARS. wanted: a POLICY_TOPICS key or "all"."""
+    types = POLICY_TOPICS.get(str(wanted or "").strip().lower())  # None = all
+    out = []
+    for p in nodes or []:
+        if not isinstance(p, dict) or (types and p.get("type") not in types):
+            continue
+        text = html_text(p.get("body"))
+        if text:
+            out.append(f"## {p.get('title') or p.get('type')} ({p.get('url') or ''})\n{text[:POLICY_CHARS]}")
+    return "\n\n".join(out) or "NO_POLICY: the store hasn't published a policy about that."

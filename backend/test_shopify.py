@@ -58,8 +58,9 @@ def demo():
     assert t["access_expires_at"] == (now + timedelta(hours=1)).isoformat() and t["refresh_token"] == "r"
     assert not s.needs_refresh(t, now) and s.needs_refresh(t, now + timedelta(minutes=59, seconds=30))
     assert not s.needs_refresh({"access_token": "a"}, now)                            # non-expiring token
-    assert s.missing_scopes(s.SCOPES) == [] and s.missing_scopes("write_orders,read_products,read_inventory") == []
-    assert s.missing_scopes("read_products") == ["read_orders", "read_inventory"]
+    assert s.missing_scopes(s.SCOPES) == [] and s.missing_scopes("write_orders,read_products,read_inventory,read_legal_policies") == []
+    assert s.missing_scopes("read_products") == ["read_orders", "read_inventory", "read_legal_policies"]
+    assert s.missing_scopes("read_orders,read_products,read_inventory") == ["read_legal_policies"]   # stores connected before policies
 
     # Orders: exact number only, and only with the buyer's email or phone.
     order = {"name": "#1052", "email": "Sara@Example.com", "phone": "+44 7700 900123", "createdAt": "2026-11-28T10:00:00Z",
@@ -96,6 +97,20 @@ def demo():
     assert s.format_products([]).startswith("NO_PRODUCTS")
     linked = s.format_products([{"title": "Cap", "handle": "red-cap", "status": "ACTIVE", "variants": {"nodes": []}}], "ali.myshopify.com")
     assert "[Cap](https://ali.myshopify.com/products/red-cap)" in linked and "[Trail Runner](https://ali.example/p)" in products
+
+    # Policies: HTML to plain text, filtered by topic, each cut to POLICY_CHARS.
+    policies = [{"type": "REFUND_POLICY", "title": "Refund policy", "url": "https://ali.example/policies/refund-policy",
+                 "body": "<p>Returns within <b>30 days</b>.</p><ul><li>Unworn&nbsp;items</li><li>Tags on</li></ul><script>x</script>"},
+                {"type": "SHIPPING_POLICY", "title": "Shipping policy", "url": "https://ali.example/s", "body": "<p>" + "Ships fast. " * 1000 + "</p>"},
+                {"type": "PRIVACY_POLICY", "title": "Privacy", "url": "https://ali.example/p", "body": "   "}]
+    refund = s.format_policies(policies, "refund")
+    assert refund.startswith("## Refund policy (https://ali.example/policies/refund-policy)\nReturns within 30 days.")
+    assert refund.endswith("Unworn items\nTags on") and "Shipping" not in refund and "<" not in refund
+    every = s.format_policies(policies, "all")
+    assert "Refund policy" in every and "Shipping policy" in every and "Privacy" not in every   # empty body skipped
+    assert len(s.format_policies(policies, "shipping")) < s.POLICY_CHARS + 100
+    assert s.format_policies(policies, "nonsense") == every                                  # unknown topic = all
+    assert s.format_policies(policies, "privacy").startswith("NO_POLICY") and s.format_policies([], "all").startswith("NO_POLICY")
     print("shopify self-check passed")
 
 

@@ -1,59 +1,11 @@
-// Shared building blocks for the redesigned pages (matches the approved prototype).
+// Shared building blocks for the dashboard screens (Querient: Ink and teal).
 import { forwardRef, useState } from "react";
-import { Image, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import Svg, { Circle, Polygon, Polyline } from "react-native-svg";
-import { colors } from "../lib/theme";
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { colors, fonts } from "../lib/theme";
 
 const web = (s) => (Platform.OS === "web" ? s : {});
 
-// ---------- channels ----------
-export const CHANNELS = {
-  facebook: { label: "Facebook", color: "#1877F2" },
-  instagram: { label: "Instagram", color: "#E1306C" },
-  whatsapp: { label: "WhatsApp", color: "#16A34A" },
-  web: { label: "Web chat", color: "#7C3AED" },
-  email: { label: "Email", color: "#EA580C" },
-  voice: { label: "Voice", color: "#0891B2" },
-};
-// The website widget stores its conversations as "chatbot"; agents know it as web chat.
-export const normalizeChannel = (c) => (c === "chatbot" ? "web" : c || "other");
-export const channelInfo = (c) => CHANNELS[normalizeChannel(c)] || { label: c ? c[0].toUpperCase() + c.slice(1) : "Other", color: "#94A3B8" };
-
-export function ChannelDot({ channel, size = 8, style }) {
-  return <View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: channelInfo(channel).color }, style]} />;
-}
-export function ChannelLabel({ channel, textStyle }) {
-  return (
-    <View style={s.row6}>
-      <ChannelDot channel={channel} />
-      <Text style={[s.small, textStyle]} numberOfLines={1}>{channelInfo(channel).label}</Text>
-    </View>
-  );
-}
-
-// ---------- avatar ----------
-const AV = ["#2563EB", "#DB2777", "#059669", "#D97706", "#7C3AED", "#0891B2", "#DC2626", "#4F46E5"];
-const hash = (str = "") => [...str].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-export const initials = (name = "") => name.trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";
-export function Avatar({ name, uri, size = 32, channel }) {
-  const bg = AV[hash(name) % AV.length];
-  return (
-    <View style={{ width: size, height: size }}>
-      {uri ? (
-        <Image source={{ uri }} style={{ width: size, height: size, borderRadius: size / 2 }} />
-      ) : (
-        <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: Math.round(size * 0.38) }}>{initials(name)}</Text>
-        </View>
-      )}
-      {channel ? (
-        <View style={[s.avatarDot, { width: size * 0.4, height: size * 0.4, borderRadius: size * 0.2, backgroundColor: channelInfo(channel).color }]} />
-      ) : null}
-    </View>
-  );
-}
-
-// ---------- pills, chips, buttons ----------
+// ---------- pills and buttons ----------
 const TONES = {
   info: [colors.primarySoft, colors.activeText],
   ok: [colors.successSoft, colors.success],
@@ -71,26 +23,11 @@ export function Pill({ tone = "neutral", children, style }) {
   );
 }
 
-export function Chip({ on, children, onPress, accessibilityLabel }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ selected: !!on }}
-      style={[s.chip, on && s.chipOn]}
-    >
-      <Text style={[s.chipText, on && s.chipTextOn]}>{children}</Text>
-    </Pressable>
-  );
-}
-
 export function Button({ variant = "secondary", size = "md", icon: Icon, children, onPress, disabled, accessibilityLabel, style }) {
   const [hover, setHover] = useState(false);
   const primary = variant === "primary";
   const danger = variant === "danger";
-  const ai = variant === "ai";
-  const fg = primary ? colors.buttonText : danger ? colors.error : ai ? colors.aiText : colors.text;
+  const fg = primary ? colors.buttonText : danger ? colors.error : colors.text;
   return (
     <Pressable
       onPress={onPress}
@@ -102,8 +39,8 @@ export function Button({ variant = "secondary", size = "md", icon: Icon, childre
       style={[
         s.btn,
         size === "sm" && s.btnSm,
-        primary ? s.btnPrimary : ai ? s.btnAi : s.btnSecondary,
-        hover && !disabled && (primary || ai ? { opacity: 0.85 } : { backgroundColor: colors.hover }),
+        primary ? s.btnPrimary : s.btnSecondary,
+        hover && !disabled && (primary ? { opacity: 0.85 } : { backgroundColor: colors.hover }),
         disabled && { opacity: 0.55 },
         style,
       ]}
@@ -175,9 +112,6 @@ export function CardHeader({ title, right, children }) {
     </View>
   );
 }
-export function SectionLabel({ children, style }) {
-  return <Text style={[s.sectionLabel, style]}>{children}</Text>;
-}
 export function EmptyState({ icon: Icon, title, text, style }) {
   return (
     <View style={[s.empty, style]}>
@@ -205,22 +139,6 @@ export const Field = forwardRef(function Field({ label, hint, style, inputStyle,
   );
 });
 
-// ---------- charts ----------
-export function Sparkline({ values = [], color = colors.primary, width = 84, height = 32 }) {
-  if (values.length < 2) return <View style={{ width, height }} />;
-  const max = Math.max(...values), min = Math.min(...values), r = max - min || 1;
-  const pts = values.map((v, i) => [2 + (i * (width - 4)) / (values.length - 1), height - 4 - ((v - min) / r) * (height - 8)]);
-  const line = pts.map((p) => p.join(",")).join(" ");
-  const last = pts[pts.length - 1];
-  return (
-    <Svg width={width} height={height}>
-      <Polygon points={`2,${height} ${line} ${last[0]},${height}`} fill={color} opacity={0.12} />
-      <Polyline points={line} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-      <Circle cx={last[0]} cy={last[1]} r={2.8} fill={color} />
-    </Svg>
-  );
-}
-
 export const ui = StyleSheet.create({
   small: { fontSize: 12.5, color: colors.textSecondary },
   body: { fontSize: 13.5, color: colors.text },
@@ -229,36 +147,28 @@ export const ui = StyleSheet.create({
 });
 
 const s = StyleSheet.create({
-  row6: { flexDirection: "row", alignItems: "center", gap: 6 },
   small: { fontSize: 12.5, color: colors.textSecondary },
-  avatarDot: { position: "absolute", right: -2, bottom: -2, borderWidth: 2, borderColor: colors.card },
   pill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", height: 21, paddingHorizontal: 8, borderRadius: 11 },
   pillText: { fontSize: 11.5, fontWeight: "600" },
-  chip: { height: 28, paddingHorizontal: 11, borderRadius: 14, borderWidth: 1, borderColor: colors.border, justifyContent: "center", ...web({ cursor: "pointer" }) },
-  chipOn: { backgroundColor: colors.text, borderColor: colors.text },
-  chipText: { fontSize: 12.5, fontWeight: "600", color: colors.textSecondary },
-  chipTextOn: { color: colors.background },
-  btn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 34, paddingHorizontal: 13, borderRadius: 8, ...web({ cursor: "pointer" }) },
-  btnSm: { height: 28, paddingHorizontal: 10 },
+  btn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 9, ...web({ cursor: "pointer" }) },
+  btnSm: { height: 32, paddingHorizontal: 12 },
   btnPrimary: { backgroundColor: colors.primary },
   btnSecondary: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
-  btnAi: { backgroundColor: colors.aiBubble },
   btnText: { fontSize: 13.5, fontWeight: "600" },
   iconBtn: { borderRadius: 8, alignItems: "center", justifyContent: "center", ...web({ cursor: "pointer" }) },
-  seg: { flexDirection: "row", borderWidth: 1, borderColor: colors.border, borderRadius: 9, padding: 3, gap: 2, backgroundColor: colors.card },
-  segBtn: { paddingHorizontal: 12, height: 28, justifyContent: "center", borderRadius: 6, ...web({ cursor: "pointer" }) },
-  segBtnOn: { backgroundColor: colors.primarySoft },
-  segText: { fontSize: 12.5, fontWeight: "600", color: colors.textSecondary },
-  segTextOn: { color: colors.activeText },
+  seg: { flexDirection: "row", borderRadius: 10, padding: 3, gap: 2, backgroundColor: colors.primarySoft, alignSelf: "flex-start" },
+  segBtn: { paddingHorizontal: 14, height: 30, justifyContent: "center", borderRadius: 8, ...web({ cursor: "pointer" }) },
+  segBtnOn: { backgroundColor: colors.card, ...web({ boxShadow: "0px 1px 2px rgba(1, 4, 13, 0.1)" }) },
+  segText: { fontSize: 13, fontWeight: "600", color: colors.activeText },
+  segTextOn: { color: colors.text },
   toggle: { width: 36, height: 20, borderRadius: 10, backgroundColor: colors.border, ...web({ cursor: "pointer" }) },
   toggleKnob: { position: "absolute", top: 2, left: 2, width: 16, height: 16, borderRadius: 8, backgroundColor: "#FFFFFF" },
-  card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 12, minWidth: 0 },
+  card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 14, minWidth: 0 },
   cardHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 14 },
-  cardTitle: { fontSize: 14, fontWeight: "700", color: colors.text },
-  sectionLabel: { fontSize: 11, fontWeight: "600", letterSpacing: 0.8, textTransform: "uppercase", color: colors.textSecondary },
+  cardTitle: { fontFamily: fonts.heading, fontSize: 16, fontWeight: "600", color: colors.text },
   empty: { alignItems: "center", justifyContent: "center", gap: 6, padding: 24 },
-  emptyTitle: { fontSize: 15, fontWeight: "700", color: colors.text, marginTop: 6 },
+  emptyTitle: { fontFamily: fonts.heading, fontSize: 16, fontWeight: "600", color: colors.text, marginTop: 6 },
   emptyText: { fontSize: 13, color: colors.textSecondary, textAlign: "center", maxWidth: 360 },
   fieldLabel: { fontSize: 12.5, fontWeight: "600", color: colors.text },
-  input: { height: 38, borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingHorizontal: 10, backgroundColor: colors.card, color: colors.text, fontSize: 13.5, ...web({ outlineStyle: "none" }) },
+  input: { height: 40, borderWidth: 1.5, borderColor: colors.inputBorder, borderRadius: 9, paddingHorizontal: 10, backgroundColor: colors.card, color: colors.text, fontSize: 13.5, ...web({ outlineStyle: "none" }) },
 });

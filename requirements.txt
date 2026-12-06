@@ -1,6 +1,7 @@
 fastapi>=0.165.2
 httpx>=0.28.1
 openai-agents>=0.26.2
+pypdf>=7.3.0
 python-dotenv>=1.2.4
 supabase>=2.34.1
 uvicorn>=0.55.0

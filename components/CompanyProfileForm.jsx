@@ -17,7 +17,7 @@ import {
 } from "react-native";
 import Toast from "react-native-toast-message";
 import { signupStyles as styles } from "./styles/CompanyProfileForm.styles";
-import { supabase, verifyPhone } from "../lib/supabase";
+import { supabase, uploadLogo, verifyPhone } from "../lib/supabase";
 
 const emailDomainRegex = /@(gmail|hotmail|yahoo)\./i;
 import AuthLayout, { AuthField, authStyles, UploadPlaceholder } from "./AuthLayout";
@@ -643,8 +643,7 @@ const CompanyProfileContent = ({
 
     setError("");
 
-    // Use local uri as the URL
-    const logoUrl = logo?.uri || null;
+    // The logo is uploaded to the logos bucket once the company exists (step 5); the picture stays local for now.
     const profilePicUrl = profilePic?.uri || null;
 
     // 1-2. Is the name or email already used? (Other companies aren't readable, so ask the database.)
@@ -676,7 +675,6 @@ const CompanyProfileContent = ({
           name: companyName,
           email: companyEmail,
           description,
-          logo: logoUrl,
           admin_user_id: authUserId,
         },
       ])
@@ -715,6 +713,18 @@ const CompanyProfileContent = ({
       setError("Error creating user: " + userError.message);
       setSubmitting(false);
       return;
+    }
+
+    // 5. Logo: upload to the public logos bucket (needs the user row: storage checks my_company_id()) and save
+    // its https URL. A failed upload doesn't block sign-up; it can be added later on the Chatbot tab.
+    if (logo) {
+      try {
+        const logoUrl = await uploadLogo(newCompany.id, logo);
+        await supabase.from("companies").update({ logo: logoUrl }).eq("id", newCompany.id);
+        newCompany.logo = logoUrl;
+      } catch (e) {
+        Toast.show({ type: "info", text1: "Logo not uploaded", text2: `${e.message} You can add it later on the Chatbot tab.` });
+      }
     }
 
     setSubmitting(false);
@@ -764,6 +774,9 @@ const CompanyProfileContent = ({
   return (
     <AuthLayout
       wide
+      receipt="setup"
+      step={2}
+      badge="Step 2 of 3"
       title="Set up your company"
       subtitle="Tell us about your business and how customers can reach you."
       footer={
@@ -885,7 +898,7 @@ const CompanyProfileContent = ({
           </View>
 
           {/* Phone Verification Section */}
-          {phone && isPhoneValid && verificationStep === "verifying" && (
+          {!!phone && isPhoneValid && verificationStep === "verifying" && (
             <View style={styles.verificationContainer}>
               {(
                 <View style={styles.codeInputContainer}>

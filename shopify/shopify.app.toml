@@ -2,14 +2,14 @@
 # put its Client ID below, replace every https://YOUR-BACKEND-URL, then from this folder: shopify app deploy
 # The backend address must match SHOPIFY_APP_URL in the backend's .env.
 client_id = "YOUR-SHOPIFY-CLIENT-ID"
-name = "Shopify Chat"
+name = "Querient"
 # Opening the app from Shopify admin lands on the callback without a code, which sends the owner to Home.
 application_url = "https://YOUR-BACKEND-URL/integrations/shopify/callback"
 embedded = false
 
 [access_scopes]
 # Keep in sync with SCOPES in backend/shopify.py (Shopify installs with these; our authorize URL asks for the same).
-scopes = "read_orders,read_products,read_inventory"
+scopes = "read_orders,read_products,read_inventory,read_legal_policies"
 
 [auth]
 redirect_urls = ["https://YOUR-BACKEND-URL/integrations/shopify/callback"]

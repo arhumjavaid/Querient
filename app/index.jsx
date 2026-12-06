@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
-import { supabase } from "../lib/supabase";
+import { fromEmailConfirm, supabase } from "../lib/supabase";
 import { colors } from "../lib/theme";
 
 // Where to go: signed out → sign in; signed in without a company → onboarding; otherwise → Home.
@@ -15,7 +15,11 @@ export async function nextScreen() {
 export default function Index() {
   const router = useRouter();
   useEffect(() => {
-    nextScreen().then((path) => router.replace(path)).catch(() => router.replace("/auth/login"));
+    // Just confirmed their email: drop the session the link created, so they sign in themselves.
+    const next = fromEmailConfirm
+      ? supabase.auth.getSession().then(() => supabase.auth.signOut({ scope: "local" })).then(() => "/auth/login?confirmed=1")
+      : nextScreen();
+    next.then((path) => router.replace(path)).catch(() => router.replace("/auth/login"));
   }, [router]);
   return (
     <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background }}>

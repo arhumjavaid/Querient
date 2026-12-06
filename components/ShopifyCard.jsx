@@ -43,7 +43,7 @@ async function call(path, method = "GET", body) {
  * questions (README.md). Shopify sends the owner back to /home with ?shopify=finish&nonce=..., and this card
  * finishes the connection as the signed-in owner.
  */
-export default function ShopifyCard() {
+export default function ShopifyCard({ onChange }) {
   const params = useLocalSearchParams();
   const router = useRouter();
   const [status, setStatus] = useState(null);
@@ -69,6 +69,7 @@ export default function ShopifyCard() {
         .then((s) => {
           setStatus(s);
           setMode("idle");
+          onChange?.();
           Toast.show({ type: "success", text1: "Shopify connected", text2: `${s.shop}. Now turn the chat on in Shopify.` });
         })
         .catch((e) => Toast.show({ type: "error", text1: "Couldn't connect Shopify", text2: e.message }))
@@ -99,6 +100,7 @@ export default function ShopifyCard() {
     setBusy(true);
     try {
       setStatus(await call("", "DELETE"));
+      onChange?.();
       setMode("idle");
       setShop("");
       Toast.show({ type: "success", text1: "Shopify disconnected" });

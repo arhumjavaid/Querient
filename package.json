@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "EXPO_NO_TELEMETRY=1 expo start --web --clear",
+    "dev": "rm -rf public && EXPO_NO_TELEMETRY=1 expo start --web --clear",
     "build": "rm -rf public dist && expo export --platform web && cp widget/* dist/ && mv dist public",
     "lint": "expo lint"
   },
@@ -15,6 +15,7 @@
     "@supabase/supabase-js": "^2.120.0",
     "expo": "~58.1.1",
     "expo-constants": "~58.0.16",
+    "expo-document-picker": "~58.0.5",
     "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.17",
     "expo-localization": "~58.0.5",

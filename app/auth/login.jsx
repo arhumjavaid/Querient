@@ -1,5 +1,5 @@
-import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
 import { Text, TouchableOpacity } from "react-native";
 import Toast from "react-native-toast-message";
 import AuthLayout, { AuthField, authStyles } from "../../components/AuthLayout";
@@ -11,6 +11,11 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const router = useRouter();
+  const { confirmed } = useLocalSearchParams();
+
+  useEffect(() => {
+    if (confirmed) Toast.show({ type: "success", text1: "Email confirmed", text2: "Sign in to set up your company." });
+  }, [confirmed]);
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -38,11 +43,11 @@ export default function Login() {
   return (
     <AuthLayout
       title="Sign in"
-      subtitle="Manage the AI chat on your Shopify store."
+      subtitle="Your overnight report is waiting."
       footer={
         <TouchableOpacity onPress={() => router.replace("/auth/signup")} accessibilityRole="link">
           <Text style={authStyles.footerText}>
-            Don&apos;t have an account? <Text style={authStyles.footerLink}>Sign up</Text>
+            New here? <Text style={authStyles.footerLink}>Create an account</Text>
           </Text>
         </TouchableOpacity>
       }
@@ -58,20 +63,21 @@ export default function Login() {
       />
       <AuthField
         label="Password"
-        placeholder="Enter your password"
+        labelRight={
+          <TouchableOpacity
+            onPress={() => router.push({ pathname: "/auth/reset-password", params: email.trim() ? { email: email.trim() } : {} })}
+            accessibilityRole="link"
+          >
+            <Text style={[authStyles.footerLink, { fontSize: 14 }]}>Forgot password?</Text>
+          </TouchableOpacity>
+        }
+        placeholder="Your password"
         value={password}
         onChangeText={setPassword}
         secureTextEntry
         autoComplete="current-password"
         onSubmitEditing={handleLogin}
       />
-      <TouchableOpacity
-        onPress={() => router.push({ pathname: "/auth/reset-password", params: email.trim() ? { email: email.trim() } : {} })}
-        accessibilityRole="link"
-        style={{ alignSelf: "flex-end", marginTop: -6 }}
-      >
-        <Text style={authStyles.footerLink}>Forgot password?</Text>
-      </TouchableOpacity>
       <TouchableOpacity style={[authStyles.primaryButton, busy && { opacity: 0.6 }]} onPress={handleLogin} disabled={busy} accessibilityRole="button">
         <Text style={authStyles.primaryButtonText}>{busy ? "Signing in…" : "Sign in"}</Text>
       </TouchableOpacity>

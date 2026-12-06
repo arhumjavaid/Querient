@@ -10,6 +10,10 @@
   "rewrites": [
     { "source": "/home", "destination": "/index.html" },
     { "source": "/onboarding", "destination": "/index.html" },
+    { "source": "/conversations", "destination": "/index.html" },
+    { "source": "/conversations/:path*", "destination": "/index.html" },
+    { "source": "/customize", "destination": "/index.html" },
+    { "source": "/account", "destination": "/index.html" },
     { "source": "/auth/:path*", "destination": "/index.html" }
   ]
 }
