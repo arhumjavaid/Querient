@@ -1,0 +1,6 @@
+# Local development only (supabase start). The hosted project is configured in its dashboard.
+project_id = "shopify-chat"
+
+[auth]
+site_url = "http://localhost:8081"
+additional_redirect_urls = ["http://localhost:8081/auth/new-password", "http://localhost:8000/auth/new-password"]

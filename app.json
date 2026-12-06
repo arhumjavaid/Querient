@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Shopify Chat",
+    "slug": "shopify-chat",
+    "version": "1.0.0",
+    "scheme": "shopifychat",
+    "icon": "./assets/images/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a photo for your profile picture or company logo.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
+    ]
+  }
+}
