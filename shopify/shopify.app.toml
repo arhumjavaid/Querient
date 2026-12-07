@@ -1,10 +1,10 @@
 # Shopify app config. Create a NEW app in the Shopify Dev Dashboard for this product (not chat_platform's),
-# put its Client ID below, replace every https://YOUR-BACKEND-URL, then from this folder: shopify app deploy
+# put its Client ID below, then from this folder: shopify app deploy
 # The backend address must match SHOPIFY_APP_URL in the backend's .env.
 client_id = "YOUR-SHOPIFY-CLIENT-ID"
 name = "Querient"
 # Opening the app from Shopify admin lands on the callback without a code, which sends the owner to Home.
-application_url = "https://YOUR-BACKEND-URL/integrations/shopify/callback"
+application_url = "https://querient.braxeno.co/integrations/shopify/callback"
 embedded = false
 
 [access_scopes]
@@ -12,12 +12,12 @@ embedded = false
 scopes = "read_orders,read_products,read_inventory,read_legal_policies"
 
 [auth]
-redirect_urls = ["https://YOUR-BACKEND-URL/integrations/shopify/callback"]
+redirect_urls = ["https://querient.braxeno.co/integrations/shopify/callback"]
 
 [network_access]
 # Every server the chat bubble contacts on the storefront. The widget gets everything from our backend
 # (settings, chat, marked.min.js, avatar), so this is the only one.
-allowed_sources = ["https://YOUR-BACKEND-URL"]
+allowed_sources = ["https://querient.braxeno.co"]
 # "Powered by Braxeno" link in the bubble.
 allowed_navigation_hosts = ["braxeno.co"]
 
@@ -26,16 +26,16 @@ api_version = "2026-10"
 
   [[webhooks.subscriptions]]
   topics = ["app/uninstalled"]
-  uri = "https://YOUR-BACKEND-URL/integrations/shopify/webhook"
+  uri = "https://querient.braxeno.co/integrations/shopify/webhook"
 
   [[webhooks.subscriptions]]
   compliance_topics = ["customers/data_request"]
-  uri = "https://YOUR-BACKEND-URL/integrations/shopify/webhook"
+  uri = "https://querient.braxeno.co/integrations/shopify/webhook"
 
   [[webhooks.subscriptions]]
   compliance_topics = ["customers/redact"]
-  uri = "https://YOUR-BACKEND-URL/integrations/shopify/webhook"
+  uri = "https://querient.braxeno.co/integrations/shopify/webhook"
 
   [[webhooks.subscriptions]]
   compliance_topics = ["shop/redact"]
-  uri = "https://YOUR-BACKEND-URL/integrations/shopify/webhook"
+  uri = "https://querient.braxeno.co/integrations/shopify/webhook"

@@ -23,7 +23,7 @@ imported from or shared with chat_platform, so it can move to its own repository
 | `app/` | Dashboard screens (Expo Router, web): sign in, sign up, forgot password, onboarding, and the tabs Home, Conversations, Chatbot (`/customize`), Account |
 | `components/` | Top bar shared by the tabs (`AppShell`), auth layout, onboarding form, Shopify card, small UI kit |
 | `lib/` | Supabase client, theme, backend address |
-| `main.py` | Vercel entrypoint (imports `backend.main:app`) |
+| `api/index.py` | Vercel entrypoint (imports `backend.main:app`) |
 | `backend/main.py` | FastAPI: chat API, widget settings, documents, conversations, stats, account deletion, Shopify connect/disconnect/webhooks |
 | `backend/shopify.py` | Shopify plumbing: OAuth, HMAC checks, token refresh, GraphQL, what the AI sees |
 | `backend/test_*.py` | Self-checks: `python -m backend.test_shopify`, `python -m backend.test_main` |
@@ -137,8 +137,8 @@ In the dashboard, Authentication → URL configuration: set the Site URL to the 
 ### 2. Shopify (a new app for this product)
 
 1. In the Shopify Dev Dashboard, create the app. Copy the **Client ID** and **Client secret**.
-2. In `shopify/shopify.app.toml` set `client_id` and replace every `https://YOUR-BACKEND-URL`. Do the same in
-   `shopify/extensions/chat-embed/blocks/chat-embed.liquid`. Then from `shopify/`: `shopify app deploy`.
+2. In `shopify/shopify.app.toml` set `client_id` (the backend address is already `querient.braxeno.co` there and in
+   `shopify/extensions/chat-embed/blocks/chat-embed.liquid`). Then from `shopify/`: `shopify app deploy`.
 3. **Protected customer data**: request access to customer **email** and **phone** (needed to check the
    shopper owns the order).
 4. Distribution: **Custom distribution** for the first clients, App Store later.
@@ -155,19 +155,19 @@ The AI reads store policies live from Shopify, which needs the `read_legal_polic
 from `shopify/`. Stores connected before that must disconnect and connect again; until they do, Home and the
 Chatbot tab show "Reconnect your store…" and the chat carries on without policies.
 
-### 4. Deploy on Vercel (`shopify-chat.xyz.com`)
+### 4. Deploy on Vercel (`querient.braxeno.co`)
 
 One Vercel project serves everything on one domain: the dashboard and widget from Vercel's CDN (`public/`, made
-by `npm run build`), and the API as one Python function (Vercel finds `app` in the root `main.py`).
+by `npm run build`), and the API as one Python function (`api/index.py`; `vercel.json` rewrites everything else to it).
 
 1. Push this folder as its own Git repository and import it in Vercel. Root directory: the repository root.
 2. Project → Settings → Environment Variables: every value from `.env.example` except `EXPO_PUBLIC_API_URL` and
-   `FRONTEND_URL`. `SHOPIFY_APP_URL` is `https://shopify-chat.xyz.com`.
-3. Project → Settings → Domains: add `shopify-chat.xyz.com`, then add the CNAME record Vercel shows at your
+   `FRONTEND_URL`. `SHOPIFY_APP_URL` is `https://querient.braxeno.co`.
+3. Project → Settings → Domains: add `querient.braxeno.co`, then add the CNAME record Vercel shows at your
    domain's DNS provider.
-4. In Supabase → Authentication → URL Configuration: Site URL `https://shopify-chat.xyz.com`, redirect URL
-   `https://shopify-chat.xyz.com/auth/new-password`.
-5. In `shopify/shopify.app.toml` and `chat-embed.liquid`, `YOUR-BACKEND-URL` becomes `shopify-chat.xyz.com`.
+4. In Supabase → Authentication → URL Configuration: Site URL `https://querient.braxeno.co`, redirect URL
+   `https://querient.braxeno.co/auth/new-password`.
+5. `shopify/shopify.app.toml` and `chat-embed.liquid` already point at `querient.braxeno.co`.
 
 On the first preview deploy, check: `/health` answers, `/chat_widgets.js` loads, `/home` shows the dashboard
 (see `vercel.json`). AI replies can take a while with tool calls: `maxDuration` is 60 seconds.

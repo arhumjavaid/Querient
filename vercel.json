@@ -1,19 +1,47 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm install",
   "buildCommand": "npm run build",
+  "outputDirectory": "public",
   "functions": {
-    "main.py": {
+    "api/index.py": {
       "maxDuration": 60,
-      "excludeFiles": "{node_modules,dist,.expo,app,components,lib,assets,widget,shopify,supabase}/**"
+      "excludeFiles": "{node_modules,dist,public,.expo,app,components,lib,assets,widget,shopify,supabase,docs,marketing}/**"
     }
   },
   "rewrites": [
-    { "source": "/home", "destination": "/index.html" },
-    { "source": "/onboarding", "destination": "/index.html" },
-    { "source": "/conversations", "destination": "/index.html" },
-    { "source": "/conversations/:path*", "destination": "/index.html" },
-    { "source": "/customize", "destination": "/index.html" },
-    { "source": "/account", "destination": "/index.html" },
-    { "source": "/auth/:path*", "destination": "/index.html" }
+    {
+      "source": "/home",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/onboarding",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/conversations",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/conversations/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/customize",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/account",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/auth/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/api/index"
+    }
   ]
 }
