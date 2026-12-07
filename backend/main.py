@@ -133,6 +133,13 @@ DEFAULT_SETTINGS = {
     "fallback_phone": None,
     "fallback_email": None,  # None = the company email
     "fallback_hours": None,
+    # Tickets the AI may open (Chatbot → Chatbot flow). mode: ask (offer it first), auto (open it right away), off.
+    "ticket_types": [
+        {"label": "Order problem", "mode": "ask", "priority": "high"},
+        {"label": "Return or refund", "mode": "ask", "priority": "medium"},
+        {"label": "Other request", "mode": "ask", "priority": "medium"},
+    ],
+    "ticket_confirmation": "Your request #{number} is created. The store will contact you soon.",
 }
 
 
@@ -280,6 +287,7 @@ class ChatContext:
     shopify: dict | None = None  # the company's connected store (shopify_integrations), when active
     preview: bool = False  # the dashboard's live preview: saved as is_test, never counted in chat_events
     needs_help: bool = False  # "Needed help" in Conversations: the AI was down or a tool couldn't answer (NeedsHelp)
+    ticket_types: list | None = None  # the active ticket types (active_ticket_types), set by generate_reply
 
 
 # Tool results that mean the shopper didn't get an answer. Decided here, never by the AI.
@@ -375,8 +383,9 @@ async def order_forgive(ids: list[int]) -> None:
         logger.warning(f"order_forgive failed: {type(e).__name__}")
 
 
-def shopify_instructions(contact: str) -> str:
-    team = ("you can't pass requests on yourself, so tell the customer to contact the store"
+def shopify_instructions(contact: str, tickets: bool = False) -> str:
+    team = ("offer to open a ticket (create_ticket) so the store follows up" if tickets else
+            "you can't pass requests on yourself, so tell the customer to contact the store"
             + (f" ({contact})" if contact else "") + ". Never say you sent, forwarded or passed anything on")
     return (
         "## Online store (Shopify)\nThis company's online store runs on Shopify.\n"
@@ -691,28 +700,152 @@ async def search_store_documents(wrapper: RunContextWrapper[ChatContext], query:
                        for m in hits)
 
 
-def tool_priority(shopify_on: bool, docs_on: bool, contact: str) -> str:
+def tool_priority(shopify_on: bool, docs_on: bool, contact: str, tickets: bool = False) -> str:
     """Which tool answers what, so the AI doesn't guess between them."""
     lines = ["Order or product question -> the Shopify order and product tools.",
              "Returns, refunds, shipping or other policies -> shopify_store_policies."] if shopify_on else []
     lines += ["Anything else about the store -> search_store_documents."] if docs_on else []
     lines.append("Not found -> say so plainly" + (f" and give the store's contact: {contact}." if contact else "."))
+    if tickets:
+        lines.append("Something you can't do or answer yourself -> offer a ticket (create_ticket).")
     return "## Which tool to use\n" + "\n".join(lines) + "\nNever invent policies, prices, dates or links."
+
+
+# ---------------------------------------------------------------------------
+# Tickets: when the AI can't finish something, it opens one with the shopper's contact details and the owner
+# follows up (Tickets tab). One open ticket per type per chat: asking again adds to it.
+# ---------------------------------------------------------------------------
+TICKET_PRIORITIES = ("low", "medium", "high", "urgent")
+EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+TICKET_STATUS = {"open": "open", "in_progress": "being worked on", "resolved": "resolved", "closed": "closed"}
+
+
+def active_ticket_types(settings: dict) -> list[dict]:
+    """The ticket types the AI may open: mode ask or auto, with a label."""
+    return [t for t in settings.get("ticket_types") or []
+            if isinstance(t, dict) and t.get("mode") in ("ask", "auto") and str(t.get("label") or "").strip()]
+
+
+def ticket_instructions(types: list[dict], confirmation: str | None) -> str:
+    lines = [f'- "{t["label"].strip()}": ' + ("open it as soon as it applies, without asking first" if t["mode"] == "auto"
+                                            else "first ask whether they want the store to follow up; open it only if they agree")
+             for t in types]
+    confirm = (confirmation or "").strip() or DEFAULT_SETTINGS["ticket_confirmation"]
+    return (
+        "## Tickets\nWhen you can't fully handle something yourself (an order problem, a return or refund, a change to "
+        "an order, or a question the store's data doesn't answer), call create_ticket so the store follows up with "
+        "the customer. Ticket types:\n" + "\n".join(lines)
+        + "\nThe store needs a way to reach the customer: before creating a ticket, ask for their name and their email "
+          "or phone number, unless they already gave them in this chat."
+        + f'\nAfter creating it, tell the customer in this style: "{confirm}" with the real ticket number.'
+        + "\nIf the customer asks about an earlier request, call my_tickets instead of creating a new one."
+        + "\nNever say a ticket or request was created, and never mention a ticket number, unless create_ticket or "
+          "my_tickets returned it in this conversation."
+    )
+
+
+async def open_ticket(ctx: ChatContext, t: dict, title: str, summary: str, contact: dict) -> tuple[int, bool]:
+    """Creates the ticket, or adds to this chat's open ticket of the same type. Returns (number, already_existed)."""
+    supabase = await get_supabase()
+    kind, now = t["label"].strip(), now_iso()
+    existing = (await (
+        supabase.table("tickets").select("id, ticket_number, summary")
+        .eq("company_id", ctx.company_id).eq("session_id", ctx.session_id).eq("type", kind)
+        .in_("status", ["open", "in_progress"]).limit(1).execute()
+    )).data
+    if existing:
+        row = existing[0]
+        update = f"{row.get('summary') or ''}\n\nUpdate: {summary.strip()}".strip()[:8000]
+        await supabase.table("tickets").update({"summary": update, **contact, "updated_at": now}).eq("id", row["id"]).execute()
+        return row["ticket_number"], True
+    row = (await supabase.table("tickets").insert({
+        "company_id": ctx.company_id, "session_id": ctx.session_id, "type": kind,
+        "title": title.strip()[:200] or kind, "summary": summary.strip()[:8000],
+        "priority": t.get("priority") if t.get("priority") in TICKET_PRIORITIES else "medium",
+        **contact,
+    }).execute()).data[0]
+    return row["ticket_number"], False
+
+
+@function_tool
+async def create_ticket(wrapper: RunContextWrapper[ChatContext], ticket_type: str, title: str, summary: str,
+                        customer_name: str = "", customer_email: str = "", customer_phone: str = "") -> str:
+    """Open a ticket so the store follows up with the customer.
+
+    Args:
+        ticket_type: One of the store's ticket types, exactly as listed in your instructions.
+        title: Short title, e.g. "Order #1042 arrived damaged".
+        summary: What the customer needs, with the relevant details from the chat (order number, product, ...).
+        customer_name: The customer's name, if given.
+        customer_email: The customer's email, if given.
+        customer_phone: The customer's phone number, if given.
+    """
+    ctx = wrapper.context
+    t = next((t for t in ctx.ticket_types or [] if t["label"].strip().lower() == ticket_type.strip().lower()), None)
+    if not t:
+        return f'"{ticket_type}" is not a ticket type this store uses. Don\'t create a ticket for it.'
+    email = customer_email.strip()
+    if email and not EMAIL_RE.match(email):
+        return "That email address doesn't look right. Ask the customer to check it, then call create_ticket again."
+    contact = {k: v.strip()[:n] for k, v, n in (("customer_name", customer_name, 200), ("customer_email", email, 200),
+                                                ("customer_phone", customer_phone, 40)) if v.strip()}
+    reachable = "customer_email" in contact or "customer_phone" in contact
+    if not reachable and t["mode"] != "auto":  # automatic tickets never wait for details
+        return ("Not created yet. Ask the customer for their email or phone number so the store can reach them, "
+                "then call create_ticket again.")
+    if ctx.preview:
+        return "Created ticket #TEST. (Preview only: no real ticket was created. Use #TEST as the number.)"
+    try:
+        number, existed = await open_ticket(ctx, t, title, summary, contact)
+    except Exception as e:
+        logger.error(f"TICKET_FAILED company={ctx.company_id} session={ctx.session_id} {type(e).__name__}: {e}")
+        return "UNAVAILABLE: the ticket couldn't be created. Say so, and give the store's contact details instead."
+    if existed:
+        return f"The customer already has open ticket #{number} for this; it was updated. Use that number."
+    return f"Created ticket #{number}." + ("" if reachable else
+        " Now ask for the customer's email or phone number, then call create_ticket again with it (that updates this ticket).")
+
+
+@function_tool
+async def my_tickets(wrapper: RunContextWrapper[ChatContext]) -> str:
+    """Look up the tickets opened in this chat, for questions like "what's happening with my request?"."""
+    ctx = wrapper.context
+    if ctx.preview:
+        return "No tickets in this chat yet."
+    try:
+        supabase = await get_supabase()
+        rows = (await (
+            supabase.table("tickets").select("ticket_number, title, status, created_at")
+            .eq("company_id", ctx.company_id).eq("session_id", ctx.session_id)
+            .order("created_at", desc=True).limit(10).execute()
+        )).data or []
+    except Exception as e:
+        logger.error(f"my_tickets failed company={ctx.company_id} {type(e).__name__}")
+        return "UNAVAILABLE: tickets can't be looked up right now."
+    if not rows:
+        return "No tickets in this chat yet."
+    return "\n".join(f"#{r['ticket_number']} {r['title']}: {TICKET_STATUS.get(r['status'], r['status'])} "
+                     f"(opened {(r.get('created_at') or '')[:10]})" for r in rows)
 
 
 async def generate_reply(ctx: ChatContext, company: dict, settings: dict, history: list[dict], user_message: str, page: str) -> str:
     """One AI reply. Raises when the AI provider fails."""
     tools, store = [], ""
     contact = contact_text(fallback_contact(company, settings))
+    ctx.ticket_types = active_ticket_types(settings)
+    tickets = bool(ctx.ticket_types)
     ctx.shopify = await shopify_row(await get_supabase(), ctx.company_id)
     if ctx.shopify:
-        store = shopify_instructions(contact) + "\n\n"
+        store = shopify_instructions(contact, tickets) + "\n\n"
         tools = [shopify_order_status, shopify_product_search, shopify_store_policies]
     docs_on = await has_ready_documents(ctx.company_id)
     if docs_on:
         tools.append(search_store_documents)
-    if ctx.shopify or docs_on:
-        store += tool_priority(bool(ctx.shopify), docs_on, contact)
+    if ctx.shopify or docs_on or tickets:
+        store += tool_priority(bool(ctx.shopify), docs_on, contact, tickets)
+    if tickets:
+        tools += [create_ticket, my_tickets]
+        store += "\n\n" + ticket_instructions(ctx.ticket_types, settings["ticket_confirmation"])
     instructions = base_instructions(company, page, settings, store)
     agent = Agent(name="ShopAssistant", model=llm_model(), instructions=instructions, tools=tools)
     result = await Runner.run(agent, input=history + [{"role": "user", "content": user_message}], context=ctx, hooks=NeedsHelp())

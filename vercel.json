@@ -32,6 +32,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/tickets",
+      "destination": "/index.html"
+    },
+    {
       "source": "/account",
       "destination": "/index.html"
     },

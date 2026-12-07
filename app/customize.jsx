@@ -14,8 +14,11 @@ import { colors } from "../lib/theme";
 const SWATCHES = ["#17736F", "#042326", "#B47C3A", "#2563EB", "#BE185D", "#111827"];
 const SECTIONS = [["appearance", "Appearance"], ["knowledge", "Knowledge"], ["flow", "Chatbot flow"]];
 // Columns of chatbot_settings the dashboard edits (defaults come from GET /chatbot/settings).
-const TEXT_FIELDS = ["header_title", "header_color", "logo", "welcome_message", "steps", "rules", "fallback_phone", "fallback_email", "fallback_hours"];
-const OPTIONAL = ["header_title", "header_color", "logo", "fallback_phone", "fallback_email", "fallback_hours"]; // blank → null
+const TEXT_FIELDS = ["header_title", "header_color", "logo", "welcome_message", "steps", "rules", "fallback_phone", "fallback_email", "fallback_hours", "ticket_confirmation"];
+const OPTIONAL = ["header_title", "header_color", "logo", "fallback_phone", "fallback_email", "fallback_hours", "ticket_confirmation"]; // blank → null (the default)
+const FLOW_FIELDS = ["welcome_message", "quick_replies", "steps", "rules", "ticket_types", "ticket_confirmation"]; // "Reset to default"
+const TICKET_MODES = [["ask", "Ask first"], ["auto", "Automatic"], ["off", "Off"]];
+const TICKET_PRIORITIES = [["low", "Low"], ["medium", "Medium"], ["high", "High"], ["urgent", "Urgent"]];
 
 const newSessionId = () => "preview_" + Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
 
@@ -23,6 +26,7 @@ const newSessionId = () => "preview_" + Array.from(crypto.getRandomValues(new Ui
 const toForm = (data) => ({
   ...Object.fromEntries(TEXT_FIELDS.map((k) => [k, data[k] ?? ""])),
   quick_replies: [...(data.quick_replies || [])],
+  ticket_types: (data.ticket_types || []).map((t) => ({ label: t.label || "", mode: t.mode || "ask", priority: t.priority || "medium" })),
 });
 
 // Friendly versions of the table's CHECKs.
@@ -39,6 +43,10 @@ function validate(f) {
   if (f.fallback_email.trim().length > 200) return "The contact email can be at most 200 characters.";
   if (f.fallback_email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.fallback_email.trim())) return "Enter a valid contact email, or leave it blank.";
   if (f.fallback_hours.trim().length > 200) return "Hours can be at most 200 characters.";
+  const types = f.ticket_types.filter((t) => t.label.trim());
+  if (types.length > 10) return "You can have at most 10 ticket types.";
+  if (types.some((t) => t.label.trim().length > 60)) return "Each ticket type can be at most 60 characters.";
+  if (f.ticket_confirmation.length > 300) return "The ticket confirmation can be at most 300 characters.";
   return null;
 }
 
@@ -128,12 +136,13 @@ function ChatbotScreen({ company }) {
       company_id: company.id,
       ...Object.fromEntries(TEXT_FIELDS.map((k) => [k, OPTIONAL.includes(k) ? form[k].trim() || null : form[k]])),
       quick_replies: form.quick_replies.map((q) => q.trim()).filter(Boolean),
+      ticket_types: form.ticket_types.filter((t) => t.label.trim()).map((t) => ({ ...t, label: t.label.trim() })),
       updated_at: new Date().toISOString(),
     };
     const { error: e } = await supabase.from("chatbot_settings").upsert(row);
     setSaving(false);
     if (e) return setError(`Couldn't save: ${e.message}`);
-    const next = { ...form, quick_replies: row.quick_replies };
+    const next = { ...form, quick_replies: row.quick_replies, ticket_types: row.ticket_types };
     setForm(next);
     setSaved(next);
     Toast.show({ type: "success", text1: "Saved", text2: "Your store's chat shows the changes after a page reload." });
@@ -229,7 +238,7 @@ function ChatbotScreen({ company }) {
                   <Button
                     size="sm"
                     icon={RotateCcw}
-                    onPress={() => setForm((f) => ({ ...f, ...Object.fromEntries(["welcome_message", "quick_replies", "steps", "rules"].map((k) => [k, defaults[k]])) }))}
+                    onPress={() => setForm((f) => ({ ...f, ...Object.fromEntries(FLOW_FIELDS.map((k) => [k, defaults[k]])) }))}
                   >
                     Reset to default
                   </Button>
@@ -259,6 +268,7 @@ function ChatbotScreen({ company }) {
               <Field label="Rules" value={form.rules} onChangeText={set("rules")} multiline maxLength={2000} hint="Things the AI must always or never do. Shoppers never see steps or rules." />
             </Card>
           ) : null}
+          {section === "flow" ? <TicketTypes form={form} set={set} /> : null}
         </View>
 
         <View style={[s.right, twoColumns && s.rightWide]}>
@@ -279,6 +289,38 @@ function ChatbotScreen({ company }) {
         </View>
       </View>
     </>
+  );
+}
+
+// ---------- Tickets: which requests the AI hands to the owner (Tickets tab) ----------
+function TicketTypes({ form, set }) {
+  const types = form.ticket_types;
+  const change = (i, patch) => set("ticket_types")(types.map((t, j) => (j === i ? { ...t, ...patch } : t)));
+  return (
+    <Card style={s.gap}>
+      <CardHeader title="Tickets" right={<Link href="/tickets" style={s.link}>Open tickets</Link>} />
+      <Text style={[ui.small, { marginTop: -8 }]}>
+        When the AI can&apos;t finish something itself, it takes the shopper&apos;s name and email or phone and opens a ticket for you. &quot;Ask first&quot; offers it to the shopper; &quot;Automatic&quot; opens it right away.
+      </Text>
+      {types.map((t, i) => (
+        <View key={i} style={s.ticketType}>
+          <View style={s.row}>
+            <Field value={t.label} onChangeText={(v) => change(i, { label: v })} placeholder="e.g. Order problem" maxLength={60} style={{ flex: 1 }} accessibilityLabel={`Ticket type ${i + 1}`} />
+            <IconButton icon={X} accessibilityLabel={`Remove ${t.label || "ticket type"}`} onPress={() => set("ticket_types")(types.filter((_, j) => j !== i))} />
+          </View>
+          <View style={s.row}>
+            <Segmented options={TICKET_MODES} value={t.mode} onChange={(v) => change(i, { mode: v })} accessibilityLabel={`${t.label || "Ticket"}: when to open it`} />
+            <Segmented options={TICKET_PRIORITIES} value={t.priority} onChange={(v) => change(i, { priority: v })} accessibilityLabel={`${t.label || "Ticket"}: priority`} />
+          </View>
+        </View>
+      ))}
+      {!types.length ? <Text style={ui.small}>The AI won&apos;t open tickets. Shoppers get your contact details instead.</Text> : null}
+      {types.length < 10 ? (
+        <Button size="sm" icon={Plus} style={{ alignSelf: "flex-start" }} onPress={() => set("ticket_types")([...types, { label: "", mode: "ask", priority: "medium" }])}>Add ticket type</Button>
+      ) : null}
+      <Field label="Confirmation message" value={form.ticket_confirmation} onChangeText={set("ticket_confirmation")} maxLength={300}
+        placeholder="Your request #{number} is created. The store will contact you soon." hint="What the AI tells the shopper. {number} becomes the ticket number." />
+    </Card>
   );
 }
 
@@ -472,5 +514,6 @@ const s = StyleSheet.create({
   logo: { width: 40, height: 40, borderRadius: 8, borderWidth: 1, borderColor: colors.border },
   link: { color: colors.primary, fontWeight: "600" },
   policy: { gap: 4, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.borderSoft },
+  ticketType: { gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.borderSoft },
   doc: { flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.borderSoft, flexWrap: "wrap" },
 });

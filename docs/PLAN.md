@@ -5,7 +5,7 @@ describe the product, the stack, the Shopify connection flow, setup and how to r
 sign in/up, onboarding and Home.
 
 **Product rule:** owners set it up once and check on it now and then. Nothing here may turn the product into
-customer-service software. That means no replying to shoppers, no tickets, no assigning, no team inbox. When in
+customer-service software. That means no replying to shoppers, no assigning, no team inbox. (Tickets were added on 2026-12-08: the AI opens them, the owner follows up by email or phone.) When in
 doubt, leave it out.
 
 **Code rule (ponytail):** take the shortest working change. Reuse what already exists here before writing anything
@@ -22,7 +22,7 @@ check: extend `backend/test_main.py` / `backend/test_shopify.py`, with no framew
 | Chatbot tab | One tab holding the widget's look, the knowledge (documents + store policies) and the chatbot flow, with a live preview |
 | Kept from chat_platform's widget screen | Brand colour, header title, welcome message, logo, "When the AI is unavailable" (phone, email, hours), live preview in test mode |
 | **Dropped** | "Privacy on shared computers" (idle timers, End chat button): shoppers use their own devices |
-| **Dropped** | Tickets (ask/auto, priorities, confirmation): customer service, and there's no team to receive them |
+| **Added 2026-12-08** (was dropped) | Tickets, ported from chat_platform: ticket types (ask/auto/off, priority) and confirmation in Chatbot → Chatbot flow; a Tickets tab where the owner sets the status. No assigning: tickets go to the owner. |
 | **Dropped** | Collecting name/phone before helping: it puts shoppers off. Order lookup already asks for the order number and email when needed. |
 | **Dropped** | Industry templates (Fuel, Healthcare, Industrial…): there's one Shopify default |
 | Chatbot flow | A Shopify-style default: greeting, quick-reply buttons, steps, rules. All editable. |

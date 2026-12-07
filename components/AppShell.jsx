@@ -7,7 +7,7 @@ import { colors, fonts } from "../lib/theme";
 import { Wordmark } from "./Logo";
 import { Button } from "./ui";
 
-const TABS = [["/home", "Home"], ["/conversations", "Conversations"], ["/customize", "Chatbot"], ["/account", "Account"]];
+const TABS = [["/home", "Home"], ["/conversations", "Conversations"], ["/tickets", "Tickets"], ["/customize", "Chatbot"], ["/account", "Account"]];
 
 // The top bar every signed-in screen shares: logo, the tabs in a floating pill, company and Sign out. Checks the session and company, then renders children(me).
 // `wide` widens the page column (720 → 1200px) for two-column screens like Chatbot.

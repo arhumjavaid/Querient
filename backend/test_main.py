@@ -48,6 +48,7 @@ def demo():
     knowledge(client)
     conversations(client)
     needs_help_and_events(client)
+    tickets()
     stats(client)
     if os.path.isfile(os.path.join(main.WEB_DIST_DIR, "index.html")):
         assert "<html" in client.get("/home").text.lower()  # dashboard routes fall back to the SPA
@@ -60,7 +61,8 @@ def routes_vs_rewrites():
     may share an API path (in Docker a GET API route would shadow the page)."""
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     with open(os.path.join(root, "vercel.json")) as f:
-        sources = [r["source"] for r in json.load(f)["rewrites"]]
+        # Rewrites to the API (the catch-all) are fine; only rewrites to the dashboard can swallow an API path.
+        sources = [r["source"] for r in json.load(f)["rewrites"] if not r["destination"].startswith("/api/")]
     to_re = lambda src: re.compile(re.sub(r":\w+", "[^/]+", re.sub(r"/:\w+\*", "(/.*)?", src)) + "$")  # noqa: E731
     rewrites = [to_re(src) for src in sources]
     api = {re.sub(r"\{[^}]+\}", "x", r.path) for r in main.app.routes if r.path != "/{full_path:path}"}
@@ -72,7 +74,7 @@ def routes_vs_rewrites():
             if name.endswith(".jsx") and not name.startswith("_"):
                 page = "/" + os.path.relpath(os.path.join(folder, name[:-4]), os.path.join(root, "app"))
                 pages.add(re.sub(r"\[[^/]+\]", "x", re.sub(r"/?index$", "", page)) or "/")
-    assert {"/customize", "/account", "/conversations/x"} <= pages, pages
+    assert {"/customize", "/account", "/conversations/x", "/tickets"} <= pages, pages
     for page in pages - {"/"}:
         assert any(rw.match(page) for rw in rewrites), f"{page} has no vercel.json rewrite (reload would 404)"
         assert page not in api, f"{page} is both a dashboard page and an API path"
@@ -546,6 +548,70 @@ def needs_help_and_events(client):
     answers[main.shopify.PRODUCT_QUERY] = {"products": {"nodes": [{"title": "Hoodie", "status": "ACTIVE", "handle": "hoodie"}]}}
     db.rows["chat_events"] = lambda ops: (_ for _ in ()).throw(RuntimeError("db down"))
     assert call_tool(main.shopify_product_search, real, search="hoodie").startswith("[Hoodie]")
+
+
+def tickets():
+    cid = "dddddddd-0000-0000-0000-000000000000"
+    types = main.active_ticket_types(main.DEFAULT_SETTINGS)
+    assert [t["label"] for t in types] == ["Order problem", "Return or refund", "Other request"]
+    assert main.active_ticket_types({"ticket_types": [{"label": "x", "mode": "off"}, {"label": " ", "mode": "ask"}, "junk"]}) == []
+    assert main.active_ticket_types({"ticket_types": None}) == []
+    text = main.ticket_instructions([{"label": "Damaged item", "mode": "auto"}], "Ticket #{number} is in!")
+    assert "Damaged item" in text and "without asking" in text and "Ticket #{number} is in!" in text
+    # With tickets on, the AI offers one instead of only pointing at the store's email.
+    assert "create_ticket" in main.shopify_instructions("x@y.z", True) and "create_ticket" not in main.shopify_instructions("x@y.z")
+    assert "create_ticket" in main.tool_priority(False, False, "", True) and "create_ticket" not in main.tool_priority(True, True, "")
+
+    inserted = []
+
+    def tickets_table(ops):
+        if ops[0][0] == "insert":
+            inserted.append(ops[0][1][0])
+            return [{"ticket_number": 1001 + len(inserted) - 1}]
+        if ops[0][0] == "update":
+            inserted.append(("update", ops[0][1][0]))
+            return []
+        return existing
+    existing = []
+    db = FakeDB({"tickets": tickets_table})
+
+    async def fake_supabase():
+        return db
+    main.get_supabase = fake_supabase
+    ctx = main.ChatContext(cid, "web_" + "t" * 12, ticket_types=types)
+    ask = dict(ticket_type="order problem", title="Damaged", summary="Order #1052 arrived broken")
+
+    assert "not a ticket type" in call_tool(main.create_ticket, ctx, **{**ask, "ticket_type": "Refund now"})
+    assert call_tool(main.create_ticket, ctx, **ask).startswith("Not created yet")  # no way to reach the shopper
+    assert "doesn't look right" in call_tool(main.create_ticket, ctx, **ask, customer_email="nope")
+    assert inserted == []
+    assert call_tool(main.create_ticket, ctx, **ask, customer_name="Ali", customer_email=" ali@x.com ") == "Created ticket #1001."
+    row = inserted[0]
+    assert (row["company_id"], row["session_id"], row["type"], row["priority"]) == (cid, ctx.session_id, "Order problem", "high")
+    assert row["customer_email"] == "ali@x.com" and row["customer_name"] == "Ali" and "customer_phone" not in row
+
+    # Same type again in this chat: adds to the open ticket instead of a duplicate.
+    existing[:] = [{"id": "t1", "ticket_number": 1001, "summary": "Order #1052 arrived broken"}]
+    assert "already has open ticket #1001" in call_tool(main.create_ticket, ctx, **ask, customer_phone="+1 555")
+    kind, update = inserted[-1]
+    assert kind == "update" and update["summary"].endswith("Update: Order #1052 arrived broken") and update["customer_phone"] == "+1 555"
+    existing[:] = []
+
+    # Automatic tickets don't wait for contact details, but ask for them after.
+    auto = main.ChatContext(cid, "web_" + "u" * 12, ticket_types=[{"label": "Urgent", "mode": "auto", "priority": "nope"}])
+    out = call_tool(main.create_ticket, auto, ticket_type="Urgent", title="x", summary="y")
+    assert out.startswith("Created ticket #") and "email or phone" in out and inserted[-1]["priority"] == "medium"
+
+    # Preview: nothing written. A database failure: UNAVAILABLE (flags "Needed help").
+    n = len(inserted)
+    preview = main.ChatContext(cid, "preview_" + "t" * 12, preview=True, ticket_types=types)
+    assert "#TEST" in call_tool(main.create_ticket, preview, **ask, customer_email="a@b.co") and len(inserted) == n
+    db.rows["tickets"] = lambda ops: (_ for _ in ()).throw(RuntimeError("db down"))
+    assert call_tool(main.create_ticket, ctx, **ask, customer_email="a@b.co").startswith("UNAVAILABLE")
+    assert call_tool(main.my_tickets, ctx).startswith("UNAVAILABLE")
+    db.rows["tickets"] = [{"ticket_number": 1001, "title": "Damaged", "status": "in_progress", "created_at": "2026-12-08T10:00:00Z"}]
+    assert call_tool(main.my_tickets, ctx) == "#1001 Damaged: being worked on (opened 2026-12-08)"
+    assert call_tool(main.my_tickets, preview) == "No tickets in this chat yet."
 
 
 def stats(client):

@@ -12,4 +12,5 @@ psql() { docker exec "$NAME" psql -U postgres -d postgres -X -q -v ON_ERROR_STOP
 psql -f /sb/tests/supabase_stub.sql
 for f in migrations/*.sql; do echo "== applying $f"; psql -f "/sb/$f"; done
 psql -o /dev/null -f /sb/tests/dashboard_tabs_rls.sql 2>&1 | sed "s/^psql:[^ ]* NOTICE:  //"
+psql -o /dev/null -f /sb/tests/tickets_rls.sql 2>&1 | sed "s/^psql:[^ ]* NOTICE:  //"
 echo "ALL CHECKS PASSED"

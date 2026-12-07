@@ -38,12 +38,15 @@ imported from or shared with chat_platform, so it can move to its own repository
    lands on Sign in with an "Email confirmed" message, and they sign in themselves.
 2. **Onboarding**: the same form as chat_platform (company name, logo, description, business email; your name,
    picture, phone with SMS verification). Creates the company and the owner.
-3. Signed in, a top bar (company name, **Sign out**) with four tabs. On narrow screens the tabs scroll sideways.
+3. Signed in, a top bar (company name, **Sign out**) with five tabs. On narrow screens the tabs scroll sideways.
    - **Home** (`/home`): the last 7 days (chats, orders looked up, product searches), a setup checklist, and the
      Shopify card (connect, reconnect, disconnect, "Turn on in Shopify").
    - **Conversations** (`/conversations`, `/conversations/<session>`): every real chat, read-only, newest first,
      with search and a "Needed help" filter (the AI was down or a tool couldn't answer). Live-preview chats are
-     never shown. No replying, assigning or tickets, by design.
+     never shown. No replying or assigning, by design.
+   - **Tickets** (`/tickets`): requests the AI couldn't finish (order problems, returns…), with the shopper's name
+     and email or phone. The owner follows up outside the app and sets the status. Ticket types are set in
+     Chatbot → Chatbot flow.
    - **Chatbot** (`/customize`; the tab is labelled Chatbot): the widget's look (brand colour, header title,
      welcome message, logo, contact details shown when the AI is unavailable), the knowledge (store policies read
      live from Shopify, plus uploaded PDF/TXT/JSON documents), and the chatbot flow (greeting, quick replies,

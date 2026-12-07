@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import AppShell, { shell } from "../../components/AppShell";
 import { Card, Pill, ui } from "../../components/ui";
 import { authedFetch } from "../../lib/serviceUrl";
+import { supabase } from "../../lib/supabase";
 import { colors } from "../../lib/theme";
 
 // Markdown links and bare URLs. split() with these groups gives: text, label, url, bare url, text, …
@@ -37,6 +38,12 @@ function Transcript() {
   const { session } = useLocalSearchParams();
   const [messages, setMessages] = useState(null);
   const [error, setError] = useState("");
+  const [tickets, setTickets] = useState([]);
+
+  useEffect(() => {
+    supabase.from("tickets").select("ticket_number, title").eq("session_id", String(session)).order("created_at")
+      .then(({ data }) => setTickets(data || []));
+  }, [session]);
 
   useEffect(() => {
     authedFetch(`/api/conversations/${encodeURIComponent(String(session))}`)
@@ -56,6 +63,13 @@ function Transcript() {
           {new Date(messages[0].created_at).toLocaleString()}
           {start ? <> · Started on <LinkText text={start} /></> : null}
         </Text>
+      ) : null}
+      {tickets.length ? (
+        <View style={s.tickets}>
+          {tickets.map((t) => (
+            <Link key={t.ticket_number} href="/tickets" style={s.link}><Pill tone="info">Ticket #{t.ticket_number} · {t.title}</Pill></Link>
+          ))}
+        </View>
       ) : null}
       <Card style={{ gap: 10 }}>
         {error ? (
@@ -91,5 +105,6 @@ const s = StyleSheet.create({
   ai: { backgroundColor: colors.customerBubble, borderBottomLeftRadius: 4 },
   text: { fontSize: 13.5, lineHeight: 20, color: colors.customerText },
   link: { textDecorationLine: "underline" },
+  tickets: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   meta: { flexDirection: "row", alignItems: "center", gap: 6 },
 });
