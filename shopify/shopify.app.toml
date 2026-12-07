@@ -18,8 +18,8 @@ redirect_urls = ["https://YOUR-BACKEND-URL/integrations/shopify/callback"]
 # Every server the chat bubble contacts on the storefront. The widget gets everything from our backend
 # (settings, chat, marked.min.js, avatar), so this is the only one.
 allowed_sources = ["https://YOUR-BACKEND-URL"]
-# "Powered by Sparktrum" link in the bubble.
-allowed_navigation_hosts = ["www.sparktrum.com"]
+# "Powered by Braxeno" link in the bubble.
+allowed_navigation_hosts = ["braxeno.co"]
 
 [webhooks]
 api_version = "2026-10"

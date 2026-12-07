@@ -624,26 +624,28 @@ window.chatWidget.load = async function (chatWidgetConfig) {
     #chat-submit:hover {
       filter: brightness(0.92);
     }
-    .sparktrum-tag {
+    .braxeno-tag {
       text-align: center;
       padding: 5px 0 7px;
       font-size: 11px;
       color: #94A3B8;
       background: #FFFFFF;
     }
-    .sparktrum-tag a {
+    .braxeno-tag a {
       color: inherit;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
       gap: 4px;
     }
-    .sparktrum-tag a:hover b, .sparktrum-tag a:focus-visible b { text-decoration: underline; }
-    .sparktrum-tag img { width: 12px; height: 12px; }
-    .sparktrum-tag b {
-      color: #475569;
+    .braxeno-tag a:hover b, .braxeno-tag a:focus-visible b { text-decoration: underline; }
+    .braxeno-tag img { width: 12px; height: 12px; }
+    .braxeno-tag b {
+      color: #12343B;
       font-weight: 700;
+      letter-spacing: 0.04em;
     }
+    .braxeno-tag b i { font-style: normal; color: #A8673A; }
     @media (max-width: 480px) {
       #expand-popup {
         display: none !important;
@@ -715,8 +717,8 @@ window.chatWidget.load = async function (chatWidgetConfig) {
     `;
     const API_BASE = window.chatWidget.apiBase;
     const BOT_AVATAR = API_BASE + "/bot-avatar.jpg";
-    // Sparktrum's 32px site icon, inline so the footer never depends on another server.
-    const SPARKTRUM_ICON = "data:image/png;base64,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";
+    // Braxeno's 32px site icon, inline so the footer never depends on another server.
+    const BRAXENO_ICON = "data:image/png;base64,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";
 
     // Create chat widget container
     const chatWidgetContainer = document.createElement("div");
@@ -765,8 +767,8 @@ ${CHAT_ICON_SVG}
             </svg>
           </button>
         </div>
-        <div class="sparktrum-tag">
-          <a href="https://www.sparktrum.com/" target="_blank" rel="noopener">Powered by <img src="${SPARKTRUM_ICON}" alt=""><b>Sparktrum</b></a>
+        <div class="braxeno-tag">
+          <a href="https://braxeno.co/" target="_blank" rel="noopener">Powered by <img src="${BRAXENO_ICON}" alt=""><b>BRA<i>X</i>ENO</b></a>
         </div>
       </div>
     `;

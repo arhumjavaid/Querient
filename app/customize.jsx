@@ -269,7 +269,7 @@ function ChatbotScreen({ company }) {
               <iframe
                 ref={iframe}
                 title="Chat preview"
-                sandbox="allow-scripts"
+                sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
                 srcDoc={previewDoc(company.id, sessionId)}
                 style={{ border: 0, width: "100%", height: 640, borderRadius: 10, background: "#F8F8F8" }}
               />
