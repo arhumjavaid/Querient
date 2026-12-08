@@ -16,9 +16,10 @@ import httpx
 
 SCOPES = "read_orders,read_products,read_inventory,read_legal_policies"
 EMBED_HANDLE = "chat-embed"  # shopify/extensions/chat-embed/blocks/chat-embed.liquid
-METAFIELD_NAMESPACE, METAFIELD_KEY = "shopify_chat", "company_id"
+# Avoid namespaces that start with "shopify" — Shopify treats those as reserved and metafieldsSet fails.
+METAFIELD_NAMESPACE, METAFIELD_KEY = "querient", "company_id"
 STATE_MINUTES = 10
-TIMEOUT = 8
+TIMEOUT = 15
 LOW_STOCK = 5
 SHOP_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,60}\.myshopify\.com$")
 
@@ -227,11 +228,18 @@ async def graphql(shop: str, token: str, query: str, variables: dict | None = No
         body = r.json()
     except ValueError as e:
         raise ShopifyError("GraphQL response wasn't JSON") from e
-    if body.get("errors"):
+    errors = body.get("errors") or []
+    if errors:
         # Not a reconnect: ACCESS_DENIED here usually means one field (e.g. order email before protected
-        # customer data access is approved), and THROTTLED passes.
-        codes = {str((e.get("extensions") or {}).get("code")) for e in body["errors"] if isinstance(e, dict)}
-        raise ShopifyError(f"GraphQL errors: {sorted(codes)}")
+        # customer data access is approved). Keep messages so finish/logs show the real Shopify reason.
+        bits = []
+        for e in errors:
+            if not isinstance(e, dict):
+                continue
+            code = (e.get("extensions") or {}).get("code")
+            msg = e.get("message") or ""
+            bits.append(f"{code}: {msg}" if code else msg)
+        raise ShopifyError(f"GraphQL errors: {bits or errors}")
     return body.get("data") or {}
 
 
@@ -243,12 +251,17 @@ async def set_company_metafield(shop: str, token: str, company_id: str) -> None:
     if not owner:
         raise ShopifyError("no app installation id")
     result = await graphql(shop, token, """
-        mutation($m: [MetafieldsSetInput!]!) { metafieldsSet(metafields: $m) { userErrors { field message } } }""",
+        mutation($m: [MetafieldsSetInput!]!) {
+          metafieldsSet(metafields: $m) { metafields { id namespace key } userErrors { field message code } }
+        }""",
         {"m": [{"ownerId": owner, "namespace": METAFIELD_NAMESPACE, "key": METAFIELD_KEY,
-                "type": "single_line_text_field", "value": company_id}]})
-    errors = (result.get("metafieldsSet") or {}).get("userErrors")
+                "type": "single_line_text_field", "value": str(company_id)}]})
+    payload = result.get("metafieldsSet") or {}
+    errors = payload.get("userErrors") or []
     if errors:
         raise ShopifyError(f"metafieldsSet: {errors}")
+    if not payload.get("metafields"):
+        raise ShopifyError("metafieldsSet returned no metafield")
 
 
 async def uninstall(shop: str, token: str) -> None:
