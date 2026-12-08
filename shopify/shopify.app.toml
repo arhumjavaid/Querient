@@ -1,41 +1,35 @@
-# Shopify app config. Create a NEW app in the Shopify Dev Dashboard for this product (not chat_platform's),
-# put its Client ID below, then from this folder: shopify app deploy
-# The backend address must match SHOPIFY_APP_URL in the backend's .env.
-client_id = "YOUR-SHOPIFY-CLIENT-ID"
-name = "Querient"
-# Opening the app from Shopify admin lands on the callback without a code, which sends the owner to Home.
-application_url = "https://querient.braxeno.co/integrations/shopify/callback"
+# Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
+
+client_id = "73105e1f428ad3ad9bf4901b43b4cc6e"
+name = "PayRecon"
+application_url = "https://payrecon-azure.vercel.app"
 embedded = false
 
+[webhooks]
+api_version = "2026-07"
+
+  [[webhooks.subscriptions]]
+  uri = "https://payrecon-api.vercel.app/webhooks"
+  compliance_topics = [ "customers/data_request", "customers/redact", "shop/redact" ]
+  topics = [ "app/uninstalled", "app_subscriptions/update" ]
+
 [access_scopes]
-# Keep in sync with SCOPES in backend/shopify.py (Shopify installs with these; our authorize URL asks for the same).
-scopes = "read_orders,read_products,read_inventory,read_legal_policies"
+# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
+scopes = "read_all_cart_transforms,read_analytics,read_app_proxy,read_cart_transforms,read_cash_tracking,read_checkouts,read_customers,read_draft_orders,read_order_edits,read_orders,read_products,read_inventory,read_legal_policies,read_validations,write_app_proxy,write_cart_transforms,write_cash_tracking,write_checkouts,write_customers,write_draft_orders,write_order_edits,write_orders,write_validations"
+optional_scopes = [ ]
+use_legacy_install_flow = false
 
 [auth]
-redirect_urls = ["https://querient.braxeno.co/integrations/shopify/callback"]
+redirect_urls = [
+  "https://payrecon-api.vercel.app/api/shopify/oauth/callback",
+  "http://localhost:4000/api/shopify/oauth/callback",
+  "https://querient.braxeno.co",
+  "https://querient.braxeno.co/integrations/shopify/callback",
+]
 
 [network_access]
-# Every server the chat bubble contacts on the storefront. The widget gets everything from our backend
-# (settings, chat, marked.min.js, avatar), so this is the only one.
-allowed_sources = ["https://querient.braxeno.co"]
-# "Powered by Braxeno" link in the bubble.
-allowed_navigation_hosts = ["braxeno.co"]
-
-[webhooks]
-api_version = "2026-10"
-
-  [[webhooks.subscriptions]]
-  topics = ["app/uninstalled"]
-  uri = "https://querient.braxeno.co/integrations/shopify/webhook"
-
-  [[webhooks.subscriptions]]
-  compliance_topics = ["customers/data_request"]
-  uri = "https://querient.braxeno.co/integrations/shopify/webhook"
-
-  [[webhooks.subscriptions]]
-  compliance_topics = ["customers/redact"]
-  uri = "https://querient.braxeno.co/integrations/shopify/webhook"
-
-  [[webhooks.subscriptions]]
-  compliance_topics = ["shop/redact"]
-  uri = "https://querient.braxeno.co/integrations/shopify/webhook"
+allowed_sources = [
+  "https://payrecon-azure.vercel.app",
+  "https://querient.braxeno.co"
+]
+allowed_navigation_hosts = [ "payrecon-azure.vercel.app", "querient.braxeno.co" ]

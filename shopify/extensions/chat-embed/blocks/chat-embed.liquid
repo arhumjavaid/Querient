@@ -4,7 +4,7 @@
   The handle "chat-embed" is used by the "Turn on in Shopify" deep link (EMBED_HANDLE in backend/shopify.py).
   The backend address must match the one in shopify.app.toml.
 {%- endcomment -%}
-{%- assign company_id = app.metafields.shopify_chat.company_id.value -%}
+{%- assign company_id = app.metafields.querient.company_id.value -%}
 {%- if company_id != blank -%}
   <script src="https://querient.braxeno.co/chat_widgets.js" defer></script>
   <script>

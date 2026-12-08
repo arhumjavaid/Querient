@@ -1055,8 +1055,16 @@ async def shop_taken(supabase: AsyncClient, shop: str, company_id: str) -> bool:
 
 
 def front_url(path: str, query: dict) -> str:
-    """The dashboard (FRONTEND_URL when it isn't served by this backend)."""
-    return f"{os.environ.get('FRONTEND_URL', '').rstrip('/')}{path}?{urlencode(query)}"
+    """The dashboard (FRONTEND_URL when it isn't served by this backend).
+
+    Leave FRONTEND_URL unset on Vercel (same origin). If set, it must be an absolute URL with a
+    scheme; a bare host like querient.braxeno.co would be treated as a relative path by browsers
+    and land on /integrations/shopify/<host>/home after the OAuth callback.
+    """
+    base = os.environ.get("FRONTEND_URL", "").strip().rstrip("/")
+    if base and "://" not in base:
+        base = f"https://{base}"
+    return f"{base}{path}?{urlencode(query)}"
 
 
 def shopify_status(row: dict | None) -> dict:
@@ -1172,10 +1180,21 @@ async def finish_shopify(request: ShopifyFinishRequest, authorization: str | Non
     if await shop_taken(supabase, shop, company_id):
         raise HTTPException(status_code=409, detail=taken_message)
     tokens = {k: pending[k] for k in ("access_token", "refresh_token", "access_expires_at", "refresh_expires_at", "scope")}
-    try:
-        await shopify.set_company_metafield(shop, tokens["access_token"], company_id)
-    except shopify.ShopifyError as e:
-        logger.error(f"SHOPIFY_METAFIELD_FAILED company={company_id} {type(e).__name__}: {e}")
+    # Chat embed reads company id from an app-data metafield; without it the bubble has nothing to load.
+    metafield_error = None
+    for attempt in (1, 2):
+        try:
+            await shopify.set_company_metafield(shop, tokens["access_token"], company_id)
+            metafield_error = None
+            break
+        except shopify.ShopifyError as e:
+            metafield_error = e
+            logger.error(f"SHOPIFY_METAFIELD_FAILED company={company_id} attempt={attempt} {type(e).__name__}: {e}")
+            if attempt == 1 and not isinstance(e, shopify.ShopifyAuthError):
+                await asyncio.sleep(0.4)
+                continue
+            break
+    if metafield_error is not None:
         raise HTTPException(status_code=502, detail="Shopify approved the connection, but setting up the chat on your store failed. Please connect again.")
     previous = await shopify_row(supabase, company_id, active_only=False)
     if previous and previous["shop"] == shop:
