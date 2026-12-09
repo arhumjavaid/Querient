@@ -151,12 +151,12 @@ def settings_and_preview(client):
     assert inserts and all(row["is_test"] for row in inserts[0][0][1][0])
     assert any(t == "chat_messages" and ops[0][0] == "delete" and ("eq", ("is_test", True)) in ops for t, ops in db.log)
 
-    # A real chat leaves is_test out (defaults to false) and clears nothing.
+    # A real chat is saved with is_test false and clears nothing.
     db.log.clear()
     r = client.post("/chatbot", json={"user_message": "hi", "session_id": "web_" + "a" * 16, "company_id": company["id"]})
     assert r.json()["response"] == "Hi shopper"
     inserts = [ops for t, ops in db.log if t == "chat_messages" and ops[0][0] == "insert"]
-    assert all("is_test" not in row for row in inserts[0][0][1][0])
+    assert all(row["is_test"] is False for row in inserts[0][0][1][0])
     assert not any(t == "chat_messages" and ops[0][0] == "delete" for t, ops in db.log)
 
 
@@ -479,12 +479,15 @@ def needs_help_and_events(client):
     main.generate_reply = tool_said_unavailable
     client.post("/chatbot", json=chat)
     assert assistant_row()["needs_help"] is True
+    # PostgREST refuses a bulk insert whose rows have different keys: that silently dropped flagged turns.
+    rows = [ops for t, ops in db.log if t == "chat_messages" and ops[0][0] == "insert"][-1][0][1][0]
+    assert rows[0].keys() == rows[1].keys(), rows
 
     async def fine(ctx, *a):
         return "Here you go"
     main.generate_reply = fine
     client.post("/chatbot", json=chat)
-    assert "needs_help" not in assistant_row()  # left out: defaults to false
+    assert assistant_row()["needs_help"] is False
 
     tries_ = []
 

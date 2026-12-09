@@ -212,15 +212,16 @@ async def load_messages(supabase: AsyncClient, company_id: str, session_id: str,
 async def save_turn(ctx: "ChatContext", user_message: str, reply: str, asked_at: datetime, page: str) -> None:
     """Stores the shopper's message and the reply. Live-preview turns are saved with is_test (kept out of
     Conversations and stats) and old ones are cleared here, the way purge_shopify_pending does."""
-    test = {"is_test": True} if ctx.preview else {}  # left out otherwise: the column defaults to false
-    flag = {"needs_help": True} if ctx.needs_help else {}  # same
+    # Both rows carry the same keys: PostgREST refuses a bulk insert whose rows differ ("All object keys must
+    # match"), which used to drop every turn flagged needs_help.
+    common = {"company_id": ctx.company_id, "session_id": ctx.session_id, "is_test": bool(ctx.preview)}
     try:
         supabase = await get_supabase()
         await supabase.table("chat_messages").insert([
-            {"company_id": ctx.company_id, "session_id": ctx.session_id, "role": "user", "content": user_message,
-             "page_url": page or None, "created_at": asked_at.isoformat(), **test},
-            {"company_id": ctx.company_id, "session_id": ctx.session_id, "role": "assistant", "content": reply,
-             "created_at": datetime.now(timezone.utc).isoformat(), **test, **flag},
+            {**common, "role": "user", "content": user_message, "page_url": page or None,
+             "created_at": asked_at.isoformat(), "needs_help": False},
+            {**common, "role": "assistant", "content": reply, "page_url": None,
+             "created_at": datetime.now(timezone.utc).isoformat(), "needs_help": bool(ctx.needs_help)},
         ]).execute()
         if ctx.preview:
             old = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
