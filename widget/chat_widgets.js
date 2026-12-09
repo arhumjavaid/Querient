@@ -1407,6 +1407,7 @@ ${CHAT_ICON_SVG}
       chatMessages.scrollTop = chatMessages.scrollHeight;
     }
 
+    let pendingReplies = 0; // messages still waiting for a reply
     function onUserRequest(message) {
       // Any answer (typed or clicked) replaces the options on offer.
       chatMessages.querySelectorAll(".chat-choices").forEach(function (el) { el.remove(); });
@@ -1416,8 +1417,13 @@ ${CHAT_ICON_SVG}
       // Show typing indicator while waiting for the bot's response
       showTypingIndicator();
 
-      // Send to REST API
-      sendMessageToApi(message);
+      // Send to REST API. Each reply hides the dots, so put them back while another message still waits
+      // (the timeout runs after the reply is on screen).
+      pendingReplies += 1;
+      sendMessageToApi(message).finally(function () {
+        pendingReplies -= 1;
+        setTimeout(function () { if (pendingReplies > 0) showTypingIndicator(); }, 0);
+      });
     }
 
 

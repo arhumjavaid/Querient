@@ -359,6 +359,7 @@ def knowledge(client):
     # Tool priority text names only the tools this store has.
     both = main.tool_priority(True, True, "hi@ali.com")
     assert "shopify_store_policies" in both and "search_store_documents" in both and "hi@ali.com" in both
+    assert "If it has nothing on it, search_store_documents" in both  # policy questions fall back to uploaded FAQs
     assert "shopify_store_policies" not in main.tool_priority(False, True, "") and "search_store_documents" not in main.tool_priority(True, False, "")
 
     # Policies: a store connected before read_legal_policies must reconnect; the chat tool says UNAVAILABLE.

@@ -702,8 +702,10 @@ async def search_store_documents(wrapper: RunContextWrapper[ChatContext], query:
 
 def tool_priority(shopify_on: bool, docs_on: bool, contact: str, tickets: bool = False) -> str:
     """Which tool answers what, so the AI doesn't guess between them."""
+    # Many owners keep returns or shipping in an uploaded FAQ rather than Shopify's policy pages.
+    policy_fallback = " If it has nothing on it, search_store_documents." if docs_on else ""
     lines = ["Order or product question -> the Shopify order and product tools.",
-             "Returns, refunds, shipping or other policies -> shopify_store_policies."] if shopify_on else []
+             "Returns, refunds, shipping or other policies -> shopify_store_policies." + policy_fallback] if shopify_on else []
     lines += ["Anything else about the store -> search_store_documents."] if docs_on else []
     lines.append("Not found -> say so plainly" + (f" and give the store's contact: {contact}." if contact else "."))
     if tickets:
