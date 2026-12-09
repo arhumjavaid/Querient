@@ -294,14 +294,6 @@ window.chatWidget.load = async function (chatWidgetConfig) {
       gap: 10px;
       padding: 12px 10px 12px 14px;
     }
-    #chat-header .header-icon {
-      display: flex;
-      flex-shrink: 0;
-    }
-    #chat-header .header-icon svg {
-      width: 18px;
-      height: 18px;
-    }
     #chat-header .header-avatar {
       width: 36px;
       height: 36px;
@@ -591,22 +583,6 @@ window.chatWidget.load = async function (chatWidgetConfig) {
       border-color: var(--cw-brand);
       box-shadow: 0 0 0 2px var(--cw-brand);
     }
-    #chat-attach {
-      background: transparent;
-      border: none;
-      cursor: pointer;
-      color: #64748B;
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    #chat-attach:hover {
-      background: #F1F5F9;
-    }
     #chat-submit {
       background: var(--cw-brand);
       color: var(--cw-on);
@@ -733,11 +709,6 @@ ${CHAT_ICON_SVG}
       </div>
       <div id="chat-popup" class="hidden" role="dialog" aria-label="Chat">
         <div id="chat-header">
-          <span class="header-icon" aria-hidden="true">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M6.62 10.79a15.053 15.053 0 006.59 6.59l2.2-2.2a1 1 0 011.11-.21c1.21.49 2.53.76 3.88.76a1 1 0 011 1v3.5a1 1 0 01-1 1C10.28 22.24 1.76 13.72 1.76 3a1 1 0 011-1H6.3a1 1 0 011 1c0 1.35.27 2.67.76 3.88a1 1 0 01-.21 1.11l-2.23 2.2z"/>
-            </svg>
-          </span>
           <span class="header-avatar" id="chat-header-avatar"></span>
           <div class="header-brand">
             <span class="header-title" id="chat-header-title"></span>
@@ -754,12 +725,6 @@ ${CHAT_ICON_SVG}
         <div id="chat-messages" aria-live="polite"></div>
         <div id="chat-notice" class="hidden"><span></span><span class="row"></span></div>
         <div id="chat-input-container">
-          <button id="chat-attach" aria-label="Attach">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 15v4a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h4" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M16 5l5 5-5 5" />
-            </svg>
-          </button>
           <input type="text" id="chat-input" placeholder="Type a message..." aria-label="Message" autocomplete="off">
           <button id="chat-submit" aria-label="Send">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
