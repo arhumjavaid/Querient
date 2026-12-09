@@ -145,7 +145,7 @@ function ChatbotScreen({ company }) {
     const next = { ...form, quick_replies: row.quick_replies, ticket_types: row.ticket_types };
     setForm(next);
     setSaved(next);
-    Toast.show({ type: "success", text1: "Saved", text2: "Your store's chat shows the changes after a page reload." });
+    Toast.show({ type: "success", text1: "Saved", text2: "Your website's chat shows the changes after a page reload." });
   };
 
   const pickLogo = async () => {
@@ -175,7 +175,7 @@ function ChatbotScreen({ company }) {
       <View style={s.header}>
         <View style={{ flex: 1, gap: 12 }}>
           <Text style={shell.title} accessibilityRole="header">Chatbot</Text>
-          <Text style={shell.subtitle}>How the chat looks and talks on your store.</Text>
+          <Text style={shell.subtitle}>How the chat looks and talks on your website.</Text>
         </View>
         <Button variant="primary" onPress={save} disabled={!dirty || saving}>{saving ? "Saving…" : "Save changes"}</Button>
       </View>
@@ -207,7 +207,7 @@ function ChatbotScreen({ company }) {
                   <Text style={ui.small}>Header text turns black or white automatically.</Text>
                 </View>
                 <Field label="Header title" value={form.header_title} onChangeText={set("header_title")} placeholder={company.name} maxLength={80} />
-                <Field label="Welcome message" value={form.welcome_message} onChangeText={set("welcome_message")} multiline maxLength={500} hint="Also the chatbot flow's greeting. {store} becomes your store name." />
+                <Field label="Welcome message" value={form.welcome_message} onChangeText={set("welcome_message")} multiline maxLength={500} hint="Also the chatbot flow's greeting. {store} becomes your business name." />
                 <View style={{ gap: 6 }}>
                   <Text style={s.label}>Logo</Text>
                   <View style={s.row}>
@@ -220,9 +220,9 @@ function ChatbotScreen({ company }) {
               </Card>
               <Card style={s.gap}>
                 <CardHeader title="When the AI is unavailable" />
-                <Text style={[ui.small, { marginTop: -8 }]}>Shown to shoppers if the AI can&apos;t reply. Leave blank to show your company email only.</Text>
+                <Text style={[ui.small, { marginTop: -8 }]}>Shown to visitors if the AI can&apos;t reply. Leave blank to show your company email only.</Text>
                 <Field label="Phone" value={form.fallback_phone} onChangeText={set("fallback_phone")} placeholder="+1 555 123 4567" maxLength={40} />
-                <Field label="Email" value={form.fallback_email} onChangeText={set("fallback_email")} placeholder={company.email || "support@yourstore.com"} autoCapitalize="none" maxLength={200} />
+                <Field label="Email" value={form.fallback_email} onChangeText={set("fallback_email")} placeholder={company.email || "support@yourbusiness.com"} autoCapitalize="none" maxLength={200} />
                 <Field label="Hours" value={form.fallback_hours} onChangeText={set("fallback_hours")} placeholder="Mon–Fri, 9am–5pm" maxLength={200} />
               </Card>
             </>
@@ -244,7 +244,7 @@ function ChatbotScreen({ company }) {
                   </Button>
                 }
               />
-              <Field label="Greeting" value={form.welcome_message} onChangeText={set("welcome_message")} multiline maxLength={500} hint="Same as the welcome message. {store} becomes your store name." />
+              <Field label="Greeting" value={form.welcome_message} onChangeText={set("welcome_message")} multiline maxLength={500} hint="Same as the welcome message. {store} becomes your business name." />
               <View style={{ gap: 6 }}>
                 <Text style={s.label}>Quick replies</Text>
                 {form.quick_replies.map((q, i) => (
@@ -262,10 +262,10 @@ function ChatbotScreen({ company }) {
                 {form.quick_replies.length < 6 ? (
                   <Button size="sm" icon={Plus} style={{ alignSelf: "flex-start" }} onPress={() => set("quick_replies")([...form.quick_replies, ""])}>Add quick reply</Button>
                 ) : null}
-                <Text style={ui.small}>Buttons under the greeting, until the shopper writes. Up to 6, 40 characters each.</Text>
+                <Text style={ui.small}>Buttons under the greeting, until the visitor writes. Up to 6, 40 characters each.</Text>
               </View>
               <Field label="Steps" value={form.steps} onChangeText={set("steps")} multiline maxLength={2000} inputStyle={{ height: 140 }} hint="How the AI handles a chat, in order." />
-              <Field label="Rules" value={form.rules} onChangeText={set("rules")} multiline maxLength={2000} hint="Things the AI must always or never do. Shoppers never see steps or rules." />
+              <Field label="Rules" value={form.rules} onChangeText={set("rules")} multiline maxLength={2000} hint="Things the AI must always or never do. Visitors never see steps or rules." />
             </Card>
           ) : null}
           {section === "flow" ? <TicketTypes form={form} set={set} /> : null}
@@ -300,12 +300,12 @@ function TicketTypes({ form, set }) {
     <Card style={s.gap}>
       <CardHeader title="Tickets" right={<Link href="/tickets" style={s.link}>Open tickets</Link>} />
       <Text style={[ui.small, { marginTop: -8 }]}>
-        When the AI can&apos;t finish something itself, it takes the shopper&apos;s name and email or phone and opens a ticket for you. &quot;Ask first&quot; offers it to the shopper; &quot;Automatic&quot; opens it right away.
+        When the AI can&apos;t finish something itself, it takes the visitor&apos;s name and email or phone and opens a ticket for you. &quot;Ask first&quot; offers it to the visitor; &quot;Automatic&quot; opens it right away.
       </Text>
       {types.map((t, i) => (
         <View key={i} style={s.ticketType}>
           <View style={s.row}>
-            <Field value={t.label} onChangeText={(v) => change(i, { label: v })} placeholder="e.g. Order problem" maxLength={60} style={{ flex: 1 }} accessibilityLabel={`Ticket type ${i + 1}`} />
+            <Field value={t.label} onChangeText={(v) => change(i, { label: v })} placeholder="e.g. Question for the team" maxLength={60} style={{ flex: 1 }} accessibilityLabel={`Ticket type ${i + 1}`} />
             <IconButton icon={X} accessibilityLabel={`Remove ${t.label || "ticket type"}`} onPress={() => set("ticket_types")(types.filter((_, j) => j !== i))} />
           </View>
           <View style={s.row}>
@@ -314,12 +314,12 @@ function TicketTypes({ form, set }) {
           </View>
         </View>
       ))}
-      {!types.length ? <Text style={ui.small}>The AI won&apos;t open tickets. Shoppers get your contact details instead.</Text> : null}
+      {!types.length ? <Text style={ui.small}>The AI won&apos;t open tickets. Visitors get your contact details instead.</Text> : null}
       {types.length < 10 ? (
         <Button size="sm" icon={Plus} style={{ alignSelf: "flex-start" }} onPress={() => set("ticket_types")([...types, { label: "", mode: "ask", priority: "medium" }])}>Add ticket type</Button>
       ) : null}
       <Field label="Confirmation message" value={form.ticket_confirmation} onChangeText={set("ticket_confirmation")} maxLength={300}
-        placeholder="Your request #{number} is created. The store will contact you soon." hint="What the AI tells the shopper. {number} becomes the ticket number." />
+        placeholder="Your request #{number} is created. The team will contact you soon." hint="What the AI tells the visitor. {number} becomes the ticket number." />
     </Card>
   );
 }
@@ -470,7 +470,7 @@ function Documents({ company }) {
       </View>
       {error ? <Text style={s.error} accessibilityRole="alert">{error}</Text> : null}
       {!docs && !error ? <ActivityIndicator color={colors.primary} /> : null}
-      {docs && !docs.length ? <EmptyState icon={FileText} title="No documents yet" text="Upload a file and the AI will use it to answer shoppers." /> : null}
+      {docs && !docs.length ? <EmptyState icon={FileText} title="No documents yet" text="Upload a file and the AI will use it to answer visitors." /> : null}
       {docs?.map((d) => {
         const [tone, label] = STATUS[d.status] || STATUS.pending;
         return (

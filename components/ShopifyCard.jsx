@@ -201,7 +201,7 @@ export default function ShopifyCard({ onChange }) {
 
           <View style={{ gap: 4 }}>
             <Text style={o.label}>Order and product questions</Text>
-            <Text style={o.small}>The AI shares an order only after the shopper gives its order number and the email or phone used for it. It can check products and stock, but never change orders.</Text>
+            <Text style={o.small}>The AI shares an order only after the customer gives its order number and the email or phone used for it. It can check products and stock, but never change orders.</Text>
           </View>
         </View>
       ) : (

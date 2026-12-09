@@ -16,7 +16,7 @@ export default function Home() {
       {(me) => (
         <>
           <Text style={shell.title} accessibilityRole="header">Welcome{me.full_name ? `, ${me.full_name.split(" ")[0]}` : ""}</Text>
-          <Text style={shell.subtitle}>Connect your store, switch the chat on, and the AI answers your shoppers.</Text>
+          <Text style={shell.subtitle}>Connect your store, switch the chat on, and the AI answers your visitors.</Text>
           <Overview key={version} />
           <ShopifyCard onChange={() => setVersion((v) => v + 1)} />
         </>

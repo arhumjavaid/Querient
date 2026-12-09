@@ -86,7 +86,7 @@ function Transcript() {
                 </View>
                 <View style={s.meta}>
                   {m.needs_help ? <Pill tone="warn">Needed help</Pill> : null}
-                  <Text style={ui.small}>{shopper ? "Shopper" : "AI"} · {new Date(m.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</Text>
+                  <Text style={ui.small}>{shopper ? "Visitor" : "AI"} · {new Date(m.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</Text>
                 </View>
               </View>
             );

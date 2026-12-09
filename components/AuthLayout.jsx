@@ -23,7 +23,7 @@ export default function AuthLayout({ title, subtitle, badge, children, footer, w
     return () => sub?.remove();
   }, []);
   const wide = width !== null && width >= 900;
-  const caption = receipt === "night" ? `A night at Acme Store, answered by ${BRAND}.` : `Three items. You're on item ${step}.`;
+  const caption = receipt === "night" ? `A night at Acme Co., answered by ${BRAND}.` : `Three items. You're on item ${step}.`;
 
   return (
     <View style={[styles.page, width === null && { opacity: 0 }]}>

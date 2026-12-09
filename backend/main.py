@@ -121,25 +121,26 @@ DEFAULT_SETTINGS = {
     "header_title": None,  # None = company name
     "header_color": None,  # None = the widget's default teal (#17736F)
     "logo": None,  # None = the company logo from onboarding
-    "welcome_message": "Hi 👋 Welcome to {store}! Looking for something, or need help with an order?",
-    "quick_replies": ["Track my order", "Find a product", "Shipping & returns"],
+    "welcome_message": "Hi 👋 Welcome to {store}! How can I help you today?",
+    "quick_replies": ["Ask a question", "Opening hours", "Talk to someone"],
     "steps": (
-        "1. Find out what the shopper needs.\n"
-        "2. For an order, ask for the order number and the email or phone used for it, then look it up.\n"
-        "3. For products, suggest up to 3 matching items with links.\n"
-        "4. For shipping, returns or other policies, answer from the store policies."
+        "1. Find out what the visitor needs.\n"
+        "2. Answer from the business's own information: its documents, FAQs and policies.\n"
+        "3. If it's about an order and you can look orders up, ask for the order number and the email or phone "
+        "used for it, then look it up.\n"
+        "4. If you can't answer or the visitor wants a person, offer to pass it to the team."
     ),
-    "rules": "Never promise delivery dates. Never offer discounts or codes you weren't given. Keep replies short.",
+    "rules": "Never promise dates or prices you weren't given. Never offer discounts or codes you weren't given. Keep replies short.",
     "fallback_phone": None,
     "fallback_email": None,  # None = the company email
     "fallback_hours": None,
     # Tickets the AI may open (Chatbot → Chatbot flow). mode: ask (offer it first), auto (open it right away), off.
     "ticket_types": [
-        {"label": "Order problem", "mode": "ask", "priority": "high"},
-        {"label": "Return or refund", "mode": "ask", "priority": "medium"},
+        {"label": "Question for the team", "mode": "ask", "priority": "medium"},
+        {"label": "Complaint", "mode": "ask", "priority": "high"},
         {"label": "Other request", "mode": "ask", "priority": "medium"},
     ],
-    "ticket_confirmation": "Your request #{number} is created. The store will contact you soon.",
+    "ticket_confirmation": "Your request #{number} is created. The team will contact you soon.",
 }
 
 
@@ -1317,6 +1318,39 @@ async def shopify_webhook(request: Request):
 # Files, for local runs and Docker (on Vercel the CDN serves public/ before requests reach this app):
 # the widget at the root (chat_widgets.js, marked.min.js, bot-avatar.jpg), then the dashboard (SPA)
 # ---------------------------------------------------------------------------
+class ContactRequest(BaseModel):
+    name: str = ""
+    email: str = ""
+    company: str = ""
+    message: str = ""
+    fax: str = ""  # honeypot: hidden on the page, so only bots fill it
+
+
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+@app.post("/api/contact")
+async def contact(request: ContactRequest):
+    """The landing page's contact form: saved to contact_messages (service role only; read it in Supabase)."""
+    name, email, company, message = (v.strip() for v in (request.name, request.email, request.company, request.message))
+    if request.fax:
+        return {"ok": True}  # a bot: say yes, save nothing
+    if not name or len(name) > 120:
+        raise HTTPException(status_code=422, detail="Enter your name.")
+    if not EMAIL_RE.match(email) or len(email) > 200:
+        raise HTTPException(status_code=422, detail="Enter a valid email address.")
+    if len(message) < 10 or len(message) > 4000:
+        raise HTTPException(status_code=422, detail="Write a message of at least 10 characters.")
+    try:
+        supabase = await get_supabase()
+        await supabase.table("contact_messages").insert(
+            {"name": name, "email": email, "company": company[:200] or None, "message": message}).execute()
+    except Exception as e:
+        logger.error(f"CONTACT_FAILED {type(e).__name__}: {e}")
+        raise HTTPException(status_code=503, detail="Your message wasn't sent. Email braxeno.ai@gmail.com instead.")
+    return {"ok": True}
+
+
 @app.get("/{full_path:path}", include_in_schema=False)
 async def serve_spa(full_path: str):
     for folder in (WIDGET_DIR, WEB_DIST_DIR):

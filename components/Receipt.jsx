@@ -3,18 +3,18 @@ import Svg, { Polygon } from "react-native-svg";
 import { fonts } from "../lib/theme";
 
 // The till receipt on the sign in / sign up panel. "night": what the AI answered overnight (sample data, labelled
-// as Acme Store under it). "setup": the three setup steps, with `step` highlighted.
+// as Acme Co. under it). "setup": the three setup steps, with `step` highlighted.
 const NIGHT = [
-  ["02:14", "Ship to Canada?", "ANSWERED"],
+  ["02:14", "Open on Saturday?", "ANSWERED"],
   ["03:40", "Where is #1042?", "TRACKED"],
-  ["04:05", "Linen shirt in XL?", "2 ITEMS"],
-  ["05:51", "Can I return it?", "ANSWERED"],
-  ["06:58", "Gift wrap?", "ANSWERED"],
+  ["04:05", "Price list?", "ANSWERED"],
+  ["05:51", "Need a quote", "TICKET"],
+  ["06:58", "Call me back?", "TICKET"],
 ];
 const SETUP = [
   ["Your account", "1 MIN"],
   ["Company details", "2 MIN"],
-  ["Connect your store", "1 CLICK"],
+  ["Connect your website", "1 CLICK"],
 ];
 const BARS = [3, 1, 2, 1, 1, 3, 2, 1, 3, 1, 2, 2, 1, 3, 1, 1, 2, 3, 1, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 2, 3, 1, 2, 1, 1, 3, 1, 2, 1];
 const W = 340;
@@ -30,8 +30,8 @@ export default function Receipt({ kind = "night", step = 1 }) {
       <View style={s.paper}>
         <View style={s.head}>
           <Text style={[s.t, s.title]}>{night ? "OVERNIGHT REPORT" : "SETUP RECEIPT"}</Text>
-          <Text style={s.t}>{night ? "acme-store.myshopify.com" : "Querient by Braxeno"}</Text>
-          <Text style={s.t}>{night ? "Tue · 00:00 to 08:00" : "Order for: your store"}</Text>
+          <Text style={s.t}>{night ? "acme-co.com" : "Querient by Braxeno"}</Text>
+          <Text style={s.t}>{night ? "Tue · 00:00 to 08:00" : "Order for: your business"}</Text>
         </View>
         <View style={s.dash} />
         {night ? (

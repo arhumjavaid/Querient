@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Platform, View } from "react-native";
+import Landing from "../components/landing/Landing";
 import { fromEmailConfirm, supabase } from "../lib/supabase";
 import { colors } from "../lib/theme";
 
@@ -12,7 +13,12 @@ export async function nextScreen() {
   return data?.company_id ? "/home" : "/onboarding";
 }
 
+// On the web, / is the public landing page. A confirm-email link (it lands on /) and the phone app still redirect.
 export default function Index() {
+  return Platform.OS === "web" && !fromEmailConfirm ? <Landing /> : <Redirect />;
+}
+
+function Redirect() {
   const router = useRouter();
   useEffect(() => {
     // Just confirmed their email: drop the session the link created, so they sign in themselves.

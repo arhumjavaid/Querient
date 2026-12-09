@@ -70,7 +70,7 @@ function ConversationsScreen() {
   return (
     <>
       <Text style={shell.title} accessibilityRole="header">Conversations</Text>
-      <Text style={shell.subtitle}>Every chat shoppers had with your AI. Test chats from the Chatbot tab aren&apos;t shown.</Text>
+      <Text style={shell.subtitle}>Every chat visitors had with your AI. Test chats from the Chatbot tab aren&apos;t shown.</Text>
       <View style={s.filters}>
         <View style={s.searchBox}>
           <Search size={16} color={colors.textSecondary} style={s.searchIcon} />

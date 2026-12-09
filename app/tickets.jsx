@@ -47,7 +47,7 @@ function TicketsScreen() {
   return (
     <>
       <Text style={shell.title} accessibilityRole="header">Tickets</Text>
-      <Text style={shell.subtitle}>Requests the AI couldn&apos;t finish in a chat. Contact the shopper, then mark the ticket resolved.</Text>
+      <Text style={shell.subtitle}>Requests the AI couldn&apos;t finish in a chat. Contact the visitor, then mark the ticket resolved.</Text>
       <Segmented options={FILTERS} value={filter} onChange={(v) => { setRows(null); setFilter(v); }} accessibilityLabel="Which tickets" />
       <Card padded={false}>
         {error ? (
@@ -77,7 +77,7 @@ function TicketsScreen() {
                     <View style={s.contact}>
                       {t.customer_email ? <Text href={`mailto:${t.customer_email}`} style={s.link}><Mail size={13} color={colors.primary} /> {t.customer_email}</Text> : null}
                       {t.customer_phone ? <Text href={`tel:${t.customer_phone.replace(/[^\d+]/g, "")}`} style={s.link}><Phone size={13} color={colors.primary} /> {t.customer_phone}</Text> : null}
-                      {!t.customer_email && !t.customer_phone ? <Text style={ui.small}>The shopper left no email or phone. Read the chat for details.</Text> : null}
+                      {!t.customer_email && !t.customer_phone ? <Text style={ui.small}>The visitor left no email or phone. Read the chat for details.</Text> : null}
                       <Link href={`/conversations/${t.session_id}`} style={s.link}><MessageSquare size={13} color={colors.primary} /> View chat</Link>
                     </View>
                     <Segmented options={Object.entries(STATUS).map(([k, [, label]]) => [k, label])} value={t.status} onChange={(v) => setStatus(t, v)} accessibilityLabel={`Status of ticket ${t.ticket_number}`} />
