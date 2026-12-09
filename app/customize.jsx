@@ -155,7 +155,7 @@ function ChatbotScreen({ company }) {
     try {
       set("logo")(await uploadLogo(company.id, result.assets[0]));
     } catch (e) {
-      setError(`Couldn't upload the logo: ${e.message}`);
+      Toast.show({ type: "error", text1: "Couldn't upload the logo", text2: e.message });
     }
     setUploading(false);
   };

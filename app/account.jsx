@@ -49,7 +49,7 @@ function Profile({ companyId }) {
     try {
       set("logo")(await uploadLogo(companyId, result.assets[0]));
     } catch (e) {
-      setError(`Couldn't upload the logo: ${e.message}`);
+      Toast.show({ type: "error", text1: "Couldn't upload the logo", text2: e.message });
     }
     setBusy(false);
   };
